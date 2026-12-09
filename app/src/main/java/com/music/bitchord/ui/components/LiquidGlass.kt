@@ -82,9 +82,11 @@ private const val LUCENT_REFRACTION_DP = 30f
 private const val LUCENT_RIM_DP = 2.2f
 internal const val LUCENT_RIM_ALPHA = 150f / 255f
 internal const val LUCENT_DISPERSION = 0.06f
-// Lyra 1.3: full resolution. At half, the rim and the curved edges came out
-// stepped and soft once scaled back up.
-private const val LUCENT_RESOLUTION_SCALE = 1f
+// Lyra 1.3.2: back to half resolution. Full resolution cost four times the
+// pixels on every glass surface each frame and the app fell to about 60 fps;
+// what had looked rough was the bare band inside the rim, now covered by the
+// two-step frost. The outline itself is cut at full resolution by the clip.
+private const val LUCENT_RESOLUTION_SCALE = 0.5f
 private val LUCENT_FROST_DARK = Color(22, 24, 30, 110)
 private val LUCENT_FROST_LIGHT = Color(250, 250, 252, 150)
 
@@ -319,7 +321,9 @@ fun Modifier.liquidGlass(
         },
         // The rim is the lens's own edge light (it takes the colour behind it).
         highlight = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) null else ({ Highlight.Default }),
-        shadow = { Shadow.Default },
+        // Lyra 1.3.2: no drop shadow. On these dark pages it never showed, and
+        // each surface paid for a blurred shadow every frame.
+        shadow = null,
         onDrawSurface = {
             // The frost is laid on in two steps: half of it right to the edge,
             // the rest inside the rim. The edge light still shows through at the

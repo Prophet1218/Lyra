@@ -2264,16 +2264,14 @@ fun NowPlayingScreen(
                 val host = dockFrame.host
                 if (stripAlpha > 0f && strip != null && host != null && strip.isAttached && host.isAttached) {
                     val at = host.localPositionOf(strip, Offset.Zero)
-                    translate(at.x, at.y) {
-                        drawIntoCanvas { canvas ->
-                            canvas.saveLayer(
-                                Rect(-at.x, -at.y, size.width - at.x, size.height - at.y),
-                                Paint().apply { alpha = stripAlpha },
-                            )
-                            drawLayer(topStripLayer)
-                            canvas.restore()
-                        }
-                    }
+                    // Faded by modulating each drawing's alpha, never through an
+                    // offscreen layer: the handle and caption are ADDED to what is
+                    // under them (additive chrome), and in a layer of their own
+                    // they were added to nothing, so they flew in grey and turned
+                    // white the moment the player landed.
+                    topStripLayer.compositingStrategy = androidx.compose.ui.graphics.layer.CompositingStrategy.ModulateAlpha
+                    topStripLayer.alpha = stripAlpha
+                    translate(at.x, at.y) { drawLayer(topStripLayer) }
                 }
             }
         }
@@ -3198,7 +3196,10 @@ fun NowPlayingScreen(
                                 // as well it was doubled wherever no sleeve covered it
                                 // (a card rather than a full-bleed cover): the scrim
                                 // went twice as dark, then lightened on landing.
-                                if (!docking()) drawLayer(topStripLayer)
+                                if (!docking()) {
+                                    topStripLayer.alpha = 1f
+                                    drawLayer(topStripLayer)
+                                }
                             }
                             .drawBehind {
                                 // Translated rather than offset: the gradient is laid
