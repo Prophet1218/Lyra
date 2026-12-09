@@ -115,6 +115,8 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
@@ -565,6 +567,8 @@ private class DockFrame {
     var ride = 0f
     /** The sleeve as laid out, in the same box. */
     var sleeve: Rect = Rect.Zero
+    /** Lyra: the handle / caption / scrim strip, redrawn over the sleeve while it travels. */
+    var topStrip: LayoutCoordinates? = null
     /**
      * The sleeve's corner as a shape, made again only when its radius moves:
      * both of the sleeve's clipping layers ask for it, on every frame of any
@@ -989,7 +993,11 @@ fun NowPlayingScreen(
     // samples the upper band rather than the whole sleeve because that is what
     // lies beneath the status bar when the player expands to full bleed.
     val artTopLuminance = rememberArtworkTopBandLuminance(remoteArt, ART_PX)
-    val artworkStatusScrimAlpha = topBandScrimAlpha(artTopLuminance)
+    val artworkStatusScrimAlpha by animateFloatAsState(
+        targetValue = topBandScrimAlpha(artTopLuminance),
+        animationSpec = tween(durationMillis = 320, easing = FastOutSlowInEasing),
+        label = "statusScrim",
+    )
 
     // Media-player convention: the player always owns light status icons. The
     // top treatment below, rather than a window-flag flip per cover, provides
@@ -2194,6 +2202,10 @@ fun NowPlayingScreen(
     val onClipResumed: () -> Unit = { CanvasStills.fresh = false }
     // The sleeve, drawn over the faded player while it docks — see the sleeve.
     val sleeveLayer = rememberGraphicsLayer()
+    // Lyra: the top strip (scrim, handle, origin caption) recorded on its own, so
+    // it can ride on top of the travelling sleeve and fade in with it rather than
+    // being covered by it and popping in once the sleeve lands.
+    val topStripLayer = rememberGraphicsLayer()
 
     // The player's own end of the docking, for whichever shape it takes: where
     // it sits on screen, the fade, and the artwork drawn over that fade.
@@ -2234,6 +2246,24 @@ fun NowPlayingScreen(
                 translate(dockFrame.portalLeft, dockFrame.portalTop) {
                     val portalScale = dockFrame.portalScale
                     scale(portalScale, portalScale, pivot = Offset.Zero) { drawLayer(sleeveLayer) }
+                }
+                // Lyra: the strip over the sleeve, faded in step with the rest of
+                // the player, so the handle, caption and scrim arrive with the cover.
+                val stripAlpha = dockFade()
+                val strip = dockFrame.topStrip
+                val host = dockFrame.host
+                if (stripAlpha > 0f && strip != null && host != null && strip.isAttached && host.isAttached) {
+                    val at = host.localPositionOf(strip, Offset.Zero)
+                    translate(at.x, at.y) {
+                        drawIntoCanvas { canvas ->
+                            canvas.saveLayer(
+                                Rect(-at.x, -at.y, size.width - at.x, size.height - at.y),
+                                Paint().apply { alpha = stripAlpha },
+                            )
+                            drawLayer(topStripLayer)
+                            canvas.restore()
+                        }
+                    }
                 }
             }
         }
@@ -3150,6 +3180,11 @@ fun NowPlayingScreen(
                             .zIndex(1f)
                             .fillMaxWidth()
                             .height(topStrip)
+                            .onGloballyPositioned { dockFrame.topStrip = it }
+                            .drawWithContent {
+                                topStripLayer.record { this@drawWithContent.drawContent() }
+                                drawLayer(topStripLayer)
+                            }
                             .drawBehind {
                                 // Translated rather than offset: the gradient is laid
                                 // out from the canvas origin, not from the rect's.
