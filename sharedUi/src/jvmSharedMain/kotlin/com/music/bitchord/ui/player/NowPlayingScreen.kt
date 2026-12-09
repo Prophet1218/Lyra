@@ -3193,7 +3193,12 @@ fun NowPlayingScreen(
                             .onGloballyPositioned { dockFrame.topStrip = it }
                             .drawWithContent {
                                 topStripLayer.record { this@drawWithContent.drawContent() }
-                                drawLayer(topStripLayer)
+                                // While the player flies, the strip is drawn once, by
+                                // [dockHost], over the travelling sleeve. Drawn here
+                                // as well it was doubled wherever no sleeve covered it
+                                // (a card rather than a full-bleed cover): the scrim
+                                // went twice as dark, then lightened on landing.
+                                if (!docking()) drawLayer(topStripLayer)
                             }
                             .drawBehind {
                                 // Translated rather than offset: the gradient is laid

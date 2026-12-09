@@ -1,8 +1,5 @@
-## Lyra 1.3.0
+## Lyra 1.3.1
 
-- Szebb lekerekített üvegfelületek: teljes felbontásban rajzolódnak (nem lépcsős, nem homályos a perem), és a dér már a perem alá is kerül, így nincs fekete gyűrű a körvonal belsejében
-- A kis kerek gombok (fiók, kezdőlap, keresés) üvege csak a peremnél töri a fényt, a közepe nem torzul el
-- A lejátszó megnyitásakor a repülő borító tetején látszó világosszürke csík eltűnt (az animált borító kimerevített képkockájának széle)
-- A minilejátszón a borító kerek, a kapszulához illeszkedve
-- 120 Hz: a kért frissítési gyakoriságot most a kijelzőmód kiválasztásával is kéri (egyes telefonok csak erre hallgatnak), és a lejátszó saját ablaka is kéri
-- Kisebb ikon: az üveg és a jel 70%-ra kicsinyítve, hogy maszkolt / témázott indítóban is legyen körülötte háttér
+- Visszajött a fénytörés: az 1.3.0-ban az alsó sáv kapszulái is „kis gombnak” számítottak (mert 64 dp-nél alacsonyabbak), ezért alig törték a fényt. Most csak a valóban kicsi, kerek gombok (fiók, kezdőlap, keresés) kapják a peremre korlátozott törést
+- A minilejátszó kerek borítója nagyobb (40 dp) és koncentrikus a kapszulával: körben ugyanakkora, 4 dp-s rés
+- Kártyás (nem teljes képernyős) borítónál a lejátszó megnyitásakor a felső árnyék már nem duplázódik (eddig sötétebb volt repülés közben, és érkezéskor hirtelen kivilágosodott)

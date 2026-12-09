@@ -411,9 +411,9 @@ private fun GlassNowPlaying(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(
-                    // The artwork sits in the end of a capsule, which curves
-                    // away from it; at 8dp its corner met the curve.
-                    start = 16.dp,
+                    // Lyra: the round artwork sits concentric in the capsule's
+                    // end, as far from its edge as from top and bottom.
+                    start = 4.dp,
                     end = if (isInline) 8.dp else 12.dp,
                     // Expanded, the 40dp play button and these come to the 48dp
                     // Apple's accessory is.
@@ -552,7 +552,8 @@ private val ACCESSORY_ARTIST_SIZE = 12.sp
 private val ACCESSORY_ARTIST_TRACKING = 0.35.sp
 
 /** The accessory's artwork, about Apple's 30pt at both densities, and its corner. */
-private val ACCESSORY_ART_SIZE = 30.4.dp
+// Lyra: the capsule's height less 4dp each side, so the round cover is concentric with it.
+private val ACCESSORY_ART_SIZE = 40.dp
 // Lyra: round, concentric with the capsule it sits in.
 private val ACCESSORY_ART_CORNER = ACCESSORY_ART_SIZE / 2
 

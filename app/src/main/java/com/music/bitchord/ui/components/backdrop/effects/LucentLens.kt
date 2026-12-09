@@ -52,7 +52,7 @@ fun BackdropEffectScope.lucentLens(
     // in a band at the rim, so the middle is not dragged across the whole button.
     var rh = refractionHeight
     var ra = refractionAmount
-    if (lens <= 0f && s.minDimension < 64.dp.toPx()) {
+    if (lens <= 0f && s.maxDimension < 64.dp.toPx()) {
         rh = minOf(rh, radius * 0.36f)
         ra = minOf(ra, rh * 0.8f)
     }
