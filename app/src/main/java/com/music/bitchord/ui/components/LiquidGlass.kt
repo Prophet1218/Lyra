@@ -82,7 +82,9 @@ private const val LUCENT_REFRACTION_DP = 30f
 private const val LUCENT_RIM_DP = 2.2f
 internal const val LUCENT_RIM_ALPHA = 150f / 255f
 internal const val LUCENT_DISPERSION = 0.06f
-private const val LUCENT_RESOLUTION_SCALE = 0.5f
+// Lyra 1.3: full resolution. At half, the rim and the curved edges came out
+// stepped and soft once scaled back up.
+private const val LUCENT_RESOLUTION_SCALE = 1f
 private val LUCENT_FROST_DARK = Color(22, 24, 30, 110)
 private val LUCENT_FROST_LIGHT = Color(250, 250, 252, 150)
 
@@ -319,11 +321,18 @@ fun Modifier.liquidGlass(
         highlight = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) null else ({ Highlight.Default }),
         shadow = { Shadow.Default },
         onDrawSurface = {
-            // The frost leaves the rim uncovered, so the edge light shows through.
+            // The frost is laid on in two steps: half of it right to the edge,
+            // the rest inside the rim. The edge light still shows through at the
+            // rim, and there is no bare band between the rim and the frost
+            // (which on a dark page read as a black ring inside the outline).
             val radius = shape.topStart.toPx(size, this).coerceAtMost(size.minDimension / 2f)
+            val a = surfaceTintColor.alpha
+            val outer = a * 0.5f
+            val inner = if (outer >= 1f) 0f else (1f - (1f - a) / (1f - outer)).coerceIn(0f, 1f)
+            drawRoundRect(color = surfaceTintColor.copy(alpha = outer), cornerRadius = CornerRadius(radius, radius))
             val r = (radius - insetPx).coerceAtLeast(0f)
             drawRoundRect(
-                color = surfaceTintColor,
+                color = surfaceTintColor.copy(alpha = inner),
                 topLeft = Offset(insetPx, insetPx),
                 size = Size(
                     (size.width - insetPx * 2).coerceAtLeast(0f),

@@ -553,7 +553,8 @@ private val ACCESSORY_ARTIST_TRACKING = 0.35.sp
 
 /** The accessory's artwork, about Apple's 30pt at both densities, and its corner. */
 private val ACCESSORY_ART_SIZE = 30.4.dp
-private val ACCESSORY_ART_CORNER = 5.7.dp
+// Lyra: round, concentric with the capsule it sits in.
+private val ACCESSORY_ART_CORNER = ACCESSORY_ART_SIZE / 2
 
 /** The expanded play glyph: its triangle about Apple's 15pt tall. */
 private val EXPANDED_GLYPH_SIZE = 29.dp

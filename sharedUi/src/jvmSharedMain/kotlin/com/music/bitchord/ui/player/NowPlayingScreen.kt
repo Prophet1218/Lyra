@@ -419,17 +419,27 @@ private fun Modifier.recordBackdrop(layer: GraphicsLayer): Modifier = drawWithCo
 
 internal fun DrawScope.drawCropped(image: ImageBitmap, alpha: Float = 1f) {
     if (size.width <= 0f || size.height <= 0f) return
-    val scale = maxOf(size.width / image.width, size.height / image.height)
-    val srcWidth = (size.width / scale).roundToInt().coerceIn(1, image.width)
-    val srcHeight = (size.height / scale).roundToInt().coerceIn(1, image.height)
+    // Lyra: a clip's held frame can carry a few grey rows of decoder padding
+    // along its edges, which showed as a light band across the top of the cover
+    // while it flew. A sliver is trimmed off every side before cropping.
+    val trimX = (image.width * STILL_EDGE_TRIM).roundToInt().coerceAtLeast(2).coerceAtMost(image.width / 4)
+    val trimY = (image.height * STILL_EDGE_TRIM).roundToInt().coerceAtLeast(2).coerceAtMost(image.height / 4)
+    val usableW = image.width - trimX * 2
+    val usableH = image.height - trimY * 2
+    val scale = maxOf(size.width / usableW, size.height / usableH)
+    val srcWidth = (size.width / scale).roundToInt().coerceIn(1, usableW)
+    val srcHeight = (size.height / scale).roundToInt().coerceIn(1, usableH)
     drawImage(
         image = image,
-        srcOffset = IntOffset((image.width - srcWidth) / 2, (image.height - srcHeight) / 2),
+        srcOffset = IntOffset(trimX + (usableW - srcWidth) / 2, trimY + (usableH - srcHeight) / 2),
         srcSize = IntSize(srcWidth, srcHeight),
         dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()),
         alpha = alpha,
     )
 }
+
+/** How much of a held frame's every edge is trimmed off: see [drawCropped]. */
+private const val STILL_EDGE_TRIM = 0.015f
 
 /** An animated cover's frame, and where in its clip it was taken. */
 @Immutable

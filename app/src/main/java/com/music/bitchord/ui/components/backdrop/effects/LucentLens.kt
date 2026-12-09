@@ -18,6 +18,7 @@ package com.music.bitchord.ui.components.backdrop.effects
 import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.ui.util.fastCoerceAtLeast
 import androidx.compose.ui.util.fastCoerceAtMost
+import androidx.compose.ui.unit.dp
 import com.music.bitchord.ui.components.backdrop.BackdropEffectScope
 import com.music.bitchord.ui.components.backdrop.internal.RuntimeShaderEffect
 import com.music.bitchord.ui.components.backdrop.isRuntimeShaderSupported
@@ -47,13 +48,21 @@ fun BackdropEffectScope.lucentLens(
     // or an evenly rounded rectangle.
     val radius = shape.topStart.toPx(s, this).fastCoerceAtMost(s.minDimension / 2f)
 
+    // Small round buttons (as Lucent's back and icon buttons): the bending stays
+    // in a band at the rim, so the middle is not dragged across the whole button.
+    var rh = refractionHeight
+    var ra = refractionAmount
+    if (lens <= 0f && s.minDimension < 64.dp.toPx()) {
+        rh = minOf(rh, radius * 0.36f)
+        ra = minOf(ra, rh * 0.8f)
+    }
     val shader = obtainRuntimeShader("LucentLens", LucentLensShaderString)
     shader.apply {
         setFloatUniform("size", s.width, s.height)
         setFloatUniform("offset", -padding, -padding)
         setFloatUniform("radius", radius)
-        setFloatUniform("refrHeight", refractionHeight)
-        setFloatUniform("refrAmount", refractionAmount)
+        setFloatUniform("refrHeight", rh)
+        setFloatUniform("refrAmount", ra)
         setFloatUniform("dispersion", dispersion)
         setFloatUniform("rimAlpha", rimAlpha)
         setFloatUniform("rimWidth", rimWidth.fastCoerceAtLeast(0.5f))

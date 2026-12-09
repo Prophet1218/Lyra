@@ -516,18 +516,7 @@ class MainActivity : AppCompatActivity() {
      * hardware limits, which is why Settings describes this as a preference.
      */
     private fun applyPerformanceMode(enabled: Boolean, refreshRate: Int, composeView: View) {
-        val supportedRefreshRate = composeView.display.resolvePerformanceRefreshRate(refreshRate)
-        window.attributes = window.attributes.apply {
-            preferredRefreshRate = if (enabled) supportedRefreshRate.toFloat() else 0f
-        }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
-            window.setFrameRatePowerSavingsBalanced(!enabled)
-            composeView.requestedFrameRate = if (enabled) {
-                supportedRefreshRate.toFloat()
-            } else {
-                View.REQUESTED_FRAME_RATE_CATEGORY_DEFAULT
-            }
-        }
+        com.music.bitchord.ui.performance.applyWindowRefreshRate(window, composeView, enabled, refreshRate)
     }
 
     /**
@@ -4981,6 +4970,15 @@ private fun BitChordApp(
                 DisposableEffect(sheetWindow, reducePlayerMotion) {
                     if (!reducePlayerMotion) playerSheetMotion.attachWindow(sheetWindow)
                     onDispose { }
+                }
+                // Lyra: the player's sheet is a window of its own, so it asks for the refresh rate too.
+                val sheetHighPerformance by AppSettings.highPerformanceMode.collectAsStateWithLifecycle()
+                val sheetRefreshRate by AppSettings.performanceRefreshRate.collectAsStateWithLifecycle()
+                val sheetView = LocalView.current
+                LaunchedEffect(sheetWindow, sheetHighPerformance, sheetRefreshRate) {
+                    sheetWindow?.let {
+                        com.music.bitchord.ui.performance.applyWindowRefreshRate(it, sheetView, sheetHighPerformance, sheetRefreshRate)
+                    }
                 }
                 val playerMenuHaze = remember { HazeState() }
                 Box(
