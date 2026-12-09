@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.data.settings.AppSettings
@@ -21,6 +22,7 @@ import dev.chrisbanes.haze.ExperimentalHazeApi
 import dev.chrisbanes.haze.HazeInputScale
 import dev.chrisbanes.haze.HazeProgressive
 import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.HazeTint
 import dev.chrisbanes.haze.hazeEffect
 import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
 import dev.chrisbanes.haze.materials.HazeMaterials
@@ -36,7 +38,7 @@ private val FADE_RUN = 16.dp
  * The blur along the very top edge, where it is at its strongest: enough that
  * whatever scrolls under the status bar reads as frosted rather than legible.
  */
-private val BLUR_MAX = 24.dp
+private val BLUR_MAX = 14.dp // Lyra: Lucent's flow blur strength
 
 /**
  * Where down the strip it starts handing over to the page beneath, as a
@@ -82,6 +84,7 @@ fun TopFadeBlur(
     pageColor: Color,
     modifier: Modifier = Modifier,
 ) {
+    val lucentVeil = if (pageColor.luminance() < 0.5f) Color.Black.copy(alpha = 0.35f) else Color.White.copy(alpha = 0.27f)
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -97,7 +100,8 @@ fun TopFadeBlur(
             }
             .hazeEffect(state = hazeState) {
                 backgroundColor = pageColor
-                tints = emptyList()
+                // Lyra: Lucent's light veil over the flow blur (dark on a dark page, light on a light one).
+                tints = listOf(HazeTint(lucentVeil))
                 blurRadius = BLUR_MAX
                 noiseFactor = 0f
                 inputScale = HazeInputScale.Fixed(0.33f)

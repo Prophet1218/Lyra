@@ -194,9 +194,14 @@ fun Modifier.iosMenuPanel(
     } else {
         shadowed.clip(IosMenuShape).background(fill)
     }
+    // Lyra: Lucent's rim on the menus, bright along the top, while the glass is on.
+    val lucent = LocalLiquidGlassEnabled.current && isGlassSupported() && rimOverride == null
     return surface
         .clip(IosMenuShape)
-        .border(0.5.dp, rimOverride ?: colors.rim, IosMenuShape)
+        .then(
+            if (lucent) Modifier.lucentRim(IosMenuShape, colors.dark)
+            else Modifier.border(0.5.dp, rimOverride ?: colors.rim, IosMenuShape),
+        )
 }
 
 /** The shadow the menu panel casts. */

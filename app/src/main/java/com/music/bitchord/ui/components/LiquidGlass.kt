@@ -23,6 +23,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalDensity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.data.settings.AppSettings
@@ -83,6 +85,63 @@ internal const val LUCENT_DISPERSION = 0.06f
 private const val LUCENT_RESOLUTION_SCALE = 0.5f
 private val LUCENT_FROST_DARK = Color(22, 24, 30, 110)
 private val LUCENT_FROST_LIGHT = Color(250, 250, 252, 150)
+
+/** Lyra: the colours the glass's frost can take (Dial's tint row); DEFAULT is the theme's own, as Lucent. */
+enum class LyraGlassTint(val argb: Long?) {
+    DEFAULT(null),
+    WHITE(0xFFFFFFFF),
+    BLACK(0xFF000000),
+    BLUE(0xFF3D7BFF),
+    PURPLE(0xFF9B5CFF),
+    PINK(0xFFFF4F9A),
+    ORANGE(0xFFFF8A3D),
+    GREEN(0xFF34C77B),
+    ;
+
+    companion object {
+        fun of(name: String): LyraGlassTint = entries.firstOrNull { it.name == name } ?: DEFAULT
+    }
+}
+
+/**
+ * Lyra: the frost laid over a glass surface, from the glass settings: the
+ * theme's own (Lucent's) or a picked tint, darkened as asked, as see-through
+ * as the transparency says (0.5 is Lucent's own strength).
+ */
+@Composable
+fun lyraFrost(): Color {
+    val night = MaterialTheme.colorScheme.surface.luminance() <= 0.5f
+    val tintName by AppSettings.glassTint.collectAsStateWithLifecycle()
+    val transparency by AppSettings.glassTransparency.collectAsStateWithLifecycle()
+    val darkness by AppSettings.glassTintDarkness.collectAsStateWithLifecycle()
+    val base = if (night) LUCENT_FROST_DARK else LUCENT_FROST_LIGHT
+    val rgb = LyraGlassTint.of(tintName).argb?.let { Color(it) } ?: base.copy(alpha = 1f)
+    val dark = lerpColor(rgb, Color.Black, darkness)
+    val alpha = (base.alpha * (1f - transparency) * 2f).coerceIn(0f, 1f)
+    return dark.copy(alpha = alpha)
+}
+
+private fun lerpColor(a: Color, b: Color, t: Float): Color = Color(
+    red = a.red + (b.red - a.red) * t,
+    green = a.green + (b.green - a.green) * t,
+    blue = a.blue + (b.blue - a.blue) * t,
+    alpha = 1f,
+)
+
+/**
+ * Lyra: Lucent's rim for a surface with no lens under it: a thin edge that is
+ * bright along the top and fades down the sides, standing in for the lens's
+ * edge light.
+ */
+fun Modifier.lucentRim(shape: Shape, night: Boolean = true): Modifier = border(
+    width = 1.dp,
+    brush = Brush.verticalGradient(
+        0f to Color.White.copy(alpha = if (night) 0.42f else 0.85f),
+        0.5f to Color.White.copy(alpha = if (night) 0.14f else 0.35f),
+        1f to Color.White.copy(alpha = if (night) 0.22f else 0.5f),
+    ),
+    shape = shape,
+)
 
 /**
  * Resolution fraction the glass surface records and processes its backdrop at.
@@ -162,29 +221,16 @@ fun Modifier.lightweightLiquidGlass(
     fallbackColor: Color,
 ): Modifier {
     val useGlass = LocalLiquidGlassEnabled.current && isGlassSupported()
-    val glassTint = if (MaterialTheme.colorScheme.surface.luminance() > 0.5f) {
-        Color(0xFFFAFAFA)
-    } else {
-        Color(0xFF121212)
-    }
-    val shapeProvider = ShapeProvider { shape }
+    // Lyra: Lucent's frost and rim, from the glass settings.
+    val night = MaterialTheme.colorScheme.surface.luminance() <= 0.5f
+    val frost = lyraFrost()
 
     return clip(shape)
         .background(
-            color = if (useGlass) glassTint.copy(alpha = SURFACE_OPACITY) else fallbackColor,
+            color = if (useGlass) frost else fallbackColor,
             shape = shape,
         )
-        .then(
-            if (useGlass) {
-                HighlightElement(
-                    shapeProvider = shapeProvider,
-                    highlight = { Highlight.Default },
-                )
-            } else {
-                Modifier
-            },
-        )
-        .border(GLASS_EDGE_WIDTH, GLASS_EDGE_COLOR, shape)
+        .then(if (useGlass) Modifier.lucentRim(shape, night) else Modifier.border(GLASS_EDGE_WIDTH, GLASS_EDGE_COLOR, shape))
 }
 
 /**
@@ -199,13 +245,9 @@ fun Modifier.lightweightLiquidGlass(
 @Composable
 fun Modifier.liquidGlassRim(shape: CornerBasedShape): Modifier {
     if (!LocalLiquidGlassEnabled.current || !isGlassSupported()) return this
-    val shapeProvider = remember(shape) { ShapeProvider { shape } }
-    return then(
-        HighlightElement(
-            shapeProvider = shapeProvider,
-            highlight = { Highlight.Default },
-        ),
-    )
+    // Lyra: Lucent's rim in place of Kyant's highlight.
+    val night = MaterialTheme.colorScheme.surface.luminance() <= 0.5f
+    return lucentRim(shape, night)
 }
 
 /**
@@ -247,19 +289,21 @@ fun Modifier.liquidGlass(
     val exportedBackdrop = LocalGlassExport.current
     val density = LocalDensity.current
     val resolutionScale = if (glassPerformance) FROST_RESOLUTION_SCALE else LUCENT_RESOLUTION_SCALE
-    val blurRadiusDp = if (glassPerformance) FROST_BLUR_RADIUS_DP else LUCENT_BLUR_DP
+    val glassBlurDp by AppSettings.glassBlur.collectAsStateWithLifecycle()
+    val saturation by AppSettings.glassSaturation.collectAsStateWithLifecycle()
+    val blurRadiusDp = if (glassPerformance) maxOf(FROST_BLUR_RADIUS_DP, glassBlurDp) else glassBlurDp
     val blurPx = with(density) { blurRadiusDp.dp.toPx() } * resolutionScale
     val refrPx = with(density) { LUCENT_REFRACTION_DP.dp.toPx() } * resolutionScale
     val rimPx = with(density) { LUCENT_RIM_DP.dp.toPx() } * resolutionScale
     val insetPx = with(density) { LUCENT_RIM_DP.dp.toPx() }
-    val night = MaterialTheme.colorScheme.surface.luminance() <= 0.5f
-    val surfaceTintColor = surfaceTint ?: if (night) LUCENT_FROST_DARK else LUCENT_FROST_LIGHT
+    val surfaceTintColor = surfaceTint ?: lyraFrost()
 
     return drawBackdrop(
         backdrop = backdrop,
         shape = { shape },
         effects = {
-            blur(blurPx)
+            if (saturation != 1f) colorControls(saturation = saturation)
+            if (blurPx > 0f) blur(blurPx)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 lucentLens(
                     refractionHeight = if (glassPerformance) 0f else refrPx,

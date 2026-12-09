@@ -1,15 +1,15 @@
 package com.music.bitchord.ui.components
 
-import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.background
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SwitchColors
 import androidx.compose.material3.minimumInteractiveComponentSize
@@ -21,11 +21,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
@@ -35,28 +38,15 @@ import com.music.bitchord.ui.haptics.Haptic
 import com.music.bitchord.ui.haptics.rememberHaptics
 
 /**
- * The iOS 26 switch: a wide green capsule and a white pill of a thumb, which
- * stretches a little toward where it is going while pressed.
+ * Lyra: Lucent's glass switch (GlassSwitch.kt), in Compose. A green capsule
+ * and a white knob; pressed, the knob grows and turns into clear glass (a
+ * sheen and a bright rim), then springs to the other side with a small
+ * overshoot that squashes it against the end of the track.
  *
- * Plain drawing only — a track, a thumb, a shadow. Every settings page has a
- * column of these, and anything heavier per switch is paid that many times
- * over on every scroll frame.
- *
- * It takes Material3's `Switch` call shape so a settings row adopts it by name
- * alone. [thumbContent] and [colors] are accepted and ignored: on is iOS green
- * whatever the theme's accent — the one place the platform keeps its own
- * colour, and the reason it reads as a switch.
- *
- * A null [onCheckedChange] makes it a read-out, the way M3's does: the row
- * around it owns the tap.
- *
- * Interactive, it takes up M3's 48dp touch target around the drawn capsule, as
- * M3's does. The settings rows were spaced around that height — a sub-row has
- * no top padding of its own — and without it they close up on each other.
- *
- * It buzzes when [checked] flips rather than when it is tapped: most rows also
- * toggle from their own `onClick`, which never passes through here, and the
- * value changing is the one thing every path has in common.
+ * It keeps Material3's `Switch` call shape so every settings row uses it by
+ * name. [thumbContent] and [colors] are accepted and ignored. A null
+ * [onCheckedChange] makes it a read-out: the row around it owns the tap.
+ * It buzzes when [checked] flips, whichever way that happened.
  */
 @Composable
 fun IosSwitch(
@@ -70,28 +60,22 @@ fun IosSwitch(
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
+    // Under-damped, so it runs a little past the end and squashes the knob there.
     val position by animateFloatAsState(
         targetValue = if (checked) 1f else 0f,
-        animationSpec = spring(dampingRatio = 0.78f, stiffness = 700f),
-        label = "iosSwitchThumb",
+        animationSpec = spring(dampingRatio = 0.55f, stiffness = 420f),
+        label = "glassSwitchKnob",
     )
-    val stretch by animateFloatAsState(
-        targetValue = if (pressed) 1.18f else 1f,
-        animationSpec = spring(dampingRatio = 0.7f, stiffness = 900f),
-        label = "iosSwitchStretch",
-    )
-    val track by animateColorAsState(
-        targetValue = when {
-            checked && dark -> Color(0xFF30D158)
-            checked -> Color(0xFF34C759)
-            else -> Color(0xFF8E8E93).copy(alpha = if (dark) 0.36f else 0.22f)
-        },
-        label = "iosSwitchTrack",
+    val press by animateFloatAsState(
+        targetValue = if (pressed) 1f else 0f,
+        animationSpec = tween(if (pressed) 180 else 300, easing = FastOutSlowInEasing),
+        label = "glassSwitchPress",
     )
     val ltr = LocalLayoutDirection.current == LayoutDirection.Ltr
+    val offColor = if (dark) Color(120, 120, 128, 70) else Color(120, 120, 128, 40)
+    val onColor = Color(0xFF34C759)
 
     val haptics = rememberHaptics()
-    // Skips the first run, so a switch scrolling into view stays quiet.
     var settled by remember { mutableStateOf(false) }
     LaunchedEffect(checked) {
         if (settled) haptics.play(if (checked) Haptic.ToggleOn else Haptic.ToggleOff)
@@ -114,32 +98,67 @@ fun IosSwitch(
                 } else {
                     Modifier
                 },
-            )
-            .size(TrackWidth, TrackHeight)
-            .clip(CircleShape)
-            .background(track),
-        contentAlignment = Alignment.CenterStart,
+            ),
+        contentAlignment = Alignment.Center,
     ) {
-        Box(
-            Modifier
-                .graphicsLayer {
-                    val travel = (TrackWidth - ThumbWidth - ThumbPadding * 2).toPx()
-                    val x = ThumbPadding.toPx() + travel * position
-                    translationX = if (ltr) x else -x
-                    // Grows from the edge it is leaving, so the stretch reads
-                    // as reaching toward the other side.
-                    transformOrigin = TransformOrigin(if (checked == ltr) 1f else 0f, 0.5f)
-                    scaleX = stretch
-                }
-                .size(ThumbWidth, ThumbHeight)
-                .shadow(2.dp, CircleShape)
-                .background(Color.White, CircleShape),
-        )
+        Canvas(Modifier.size(TrackWidth, TrackHeight)) {
+            val tw = size.width
+            val th = size.height
+            val p = position.coerceIn(0f, 1f)
+            drawRoundRect(lerp(offColor, onColor, p), cornerRadius = CornerRadius(th / 2f))
+
+            val knob = Knob.toPx()
+            val kw = knob + 8.dp.toPx() * press
+            val kh = knob + 3.dp.toPx() * press
+            val inset = (th - knob) / 2f
+            val minC = inset + kw / 2f
+            val maxC = tw - inset - kw / 2f
+            val along = if (ltr) position else 1f - position
+            val raw = minC + (maxC - minC) * along
+            val over = if (raw < minC) minC - raw else if (raw > maxC) raw - maxC else 0f
+            val cx = raw.coerceIn(minC, maxC)
+            val cy = th / 2f
+            val squash = (over * 0.6f).coerceAtMost(4.dp.toPx())
+            val w2 = kw / 2f - squash / 2f
+            val shift = if (raw < minC) -squash / 2f else squash / 2f
+            val topLeft = Offset(cx - w2 + shift, cy - kh / 2f)
+            val knobSize = Size(w2 * 2f, kh)
+            val r = CornerRadius(kh / 2f)
+            // a soft shadow under the resting white knob
+            if (press < 0.99f) {
+                drawRoundRect(
+                    Color.Black.copy(alpha = 0.18f * (1f - press)),
+                    topLeft = topLeft + Offset(0f, 1.dp.toPx()),
+                    size = knobSize,
+                    cornerRadius = r,
+                )
+            }
+            // white knob fading into clear glass
+            drawRoundRect(Color.White.copy(alpha = 1f - 0.8f * press), topLeft = topLeft, size = knobSize, cornerRadius = r)
+            if (press > 0.01f) {
+                drawRoundRect(
+                    Brush.verticalGradient(
+                        0f to Color.White.copy(alpha = 0.35f * press),
+                        1f to Color.White.copy(alpha = 0.04f * press),
+                        startY = topLeft.y,
+                        endY = topLeft.y + kh,
+                    ),
+                    topLeft = topLeft,
+                    size = knobSize,
+                    cornerRadius = r,
+                )
+                drawRoundRect(
+                    Color.White.copy(alpha = 0.78f * press),
+                    topLeft = topLeft,
+                    size = knobSize,
+                    cornerRadius = r,
+                    style = Stroke(width = 1.2.dp.toPx()),
+                )
+            }
+        }
     }
 }
 
-private val TrackWidth = 64.dp
-private val TrackHeight = 28.dp
-private val ThumbWidth = 40.dp
-private val ThumbHeight = 24.dp
-private val ThumbPadding = 2.dp
+private val TrackWidth = 52.dp
+private val TrackHeight = 31.dp
+private val Knob = 27.dp

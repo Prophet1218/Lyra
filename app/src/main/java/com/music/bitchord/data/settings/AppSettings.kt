@@ -549,6 +549,20 @@ object AppSettings {
     /** Lyra: colour dispersion at the glass edges, as in Lucent. Off by default. */
     val glassDispersion = MutableStateFlow(false)
 
+    /*
+     * Lyra: Dial's glass options. Transparency is how see-through the frost on
+     * a glass surface is (0 opaque, 1 none; 0.5 is Lucent's own), blur in dp,
+     * saturation of what is behind (1 as it is), the tint the frost takes
+     * (DEFAULT: the theme's own, as Lucent; or a colour by name, see
+     * [com.music.bitchord.ui.components.LyraGlassTint]) and how far it is
+     * darkened towards black.
+     */
+    val glassTransparency = MutableStateFlow(0.5f)
+    val glassBlur = MutableStateFlow(3f)
+    val glassSaturation = MutableStateFlow(1f)
+    val glassTint = MutableStateFlow("DEFAULT")
+    val glassTintDarkness = MutableStateFlow(0f)
+
     /**
      * Frosts the glass instead of refracting it, for phones the lens shader is too
      * much for: the bar's rim, shadow, tint and motion all stay. A Liquid Glass
@@ -562,7 +576,7 @@ object AppSettings {
      * option, honoured only while [liquidGlass] is on. Off by default: it costs
      * frames. Reduce dynamic blur overrides it.
      */
-    val progressiveBlur = MutableStateFlow(false)
+    val progressiveBlur = MutableStateFlow(true)
 
     /** Blurs unfocused lyric lines, keeping the active line sharp. */
     val lyricsBlur = MutableStateFlow(true)
@@ -1142,8 +1156,13 @@ object AppSettings {
         liquidGlass.value = prefs.getBoolean(KEY_LIQUID_GLASS, true)
         glassRefraction.value = prefs.getFloat(KEY_GLASS_REFRACTION, 1f).coerceIn(0f, 1.5f)
         glassDispersion.value = prefs.getBoolean(KEY_GLASS_DISPERSION, false)
+        glassTransparency.value = prefs.getFloat(KEY_GLASS_TRANSPARENCY, 0.5f).coerceIn(0f, 1f)
+        glassBlur.value = prefs.getFloat(KEY_GLASS_BLUR, 3f).coerceIn(0f, 24f)
+        glassSaturation.value = prefs.getFloat(KEY_GLASS_SATURATION, 1f).coerceIn(0f, 2f)
+        glassTint.value = prefs.getString(KEY_GLASS_TINT, "DEFAULT") ?: "DEFAULT"
+        glassTintDarkness.value = prefs.getFloat(KEY_GLASS_TINT_DARKNESS, 0f).coerceIn(0f, 1f)
         glassPerformance.value = prefs.getBoolean(KEY_GLASS_PERFORMANCE, false)
-        progressiveBlur.value = prefs.getBoolean(KEY_PROGRESSIVE_BLUR, false)
+        progressiveBlur.value = prefs.getBoolean(KEY_PROGRESSIVE_BLUR, true)
         lyricsBlur.value = prefs.getBoolean(KEY_LYRICS_BLUR, true)
         lyricsOffsetMs.value = prefs.getInt(KEY_LYRICS_OFFSET_MS, 0)
             .coerceIn(MIN_LYRICS_OFFSET_MS, MAX_LYRICS_OFFSET_MS)
@@ -1675,6 +1694,42 @@ object AppSettings {
         val v = value.coerceIn(0f, 1.5f)
         glassRefraction.value = v
         prefs.edit().putFloat(KEY_GLASS_REFRACTION, v).apply()
+    }
+
+    fun setGlassTransparency(value: Float) {
+        glassTransparency.value = value.coerceIn(0f, 1f)
+        prefs.edit().putFloat(KEY_GLASS_TRANSPARENCY, glassTransparency.value).apply()
+    }
+
+    fun setGlassBlur(value: Float) {
+        glassBlur.value = value.coerceIn(0f, 24f)
+        prefs.edit().putFloat(KEY_GLASS_BLUR, glassBlur.value).apply()
+    }
+
+    fun setGlassSaturation(value: Float) {
+        glassSaturation.value = value.coerceIn(0f, 2f)
+        prefs.edit().putFloat(KEY_GLASS_SATURATION, glassSaturation.value).apply()
+    }
+
+    fun setGlassTint(value: String) {
+        glassTint.value = value
+        prefs.edit().putString(KEY_GLASS_TINT, value).apply()
+    }
+
+    fun setGlassTintDarkness(value: Float) {
+        glassTintDarkness.value = value.coerceIn(0f, 1f)
+        prefs.edit().putFloat(KEY_GLASS_TINT_DARKNESS, glassTintDarkness.value).apply()
+    }
+
+    /** Lyra: every glass option back to Lucent's own look. */
+    fun resetGlass() {
+        setGlassTransparency(0.5f)
+        setGlassBlur(3f)
+        setGlassSaturation(1f)
+        setGlassTint("DEFAULT")
+        setGlassTintDarkness(0f)
+        setGlassRefraction(1f)
+        setGlassDispersion(false)
     }
 
     fun setGlassDispersion(value: Boolean) {
@@ -2494,6 +2549,11 @@ object AppSettings {
     private const val KEY_GLASS_PERFORMANCE = "glass_performance"
     private const val KEY_GLASS_REFRACTION = "lyra_glass_refraction"
     private const val KEY_GLASS_DISPERSION = "lyra_glass_dispersion"
+    private const val KEY_GLASS_TRANSPARENCY = "lyra_glass_transparency"
+    private const val KEY_GLASS_BLUR = "lyra_glass_blur"
+    private const val KEY_GLASS_SATURATION = "lyra_glass_saturation"
+    private const val KEY_GLASS_TINT = "lyra_glass_tint"
+    private const val KEY_GLASS_TINT_DARKNESS = "lyra_glass_tint_darkness"
     private const val KEY_PROGRESSIVE_BLUR = "progressive_blur"
     private const val KEY_LYRICS_BLUR = "lyrics_blur"
     private const val KEY_LYRICS_OFFSET_MS = "lyrics_offset_ms"

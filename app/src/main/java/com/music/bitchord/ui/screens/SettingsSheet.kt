@@ -13,6 +13,10 @@ import android.provider.Settings
 import android.widget.Toast
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.border
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.background
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
@@ -257,6 +261,11 @@ fun SettingsScreen(
     val glassPerformance by AppSettings.glassPerformance.collectAsStateWithLifecycle()
     val glassRefraction by AppSettings.glassRefraction.collectAsStateWithLifecycle()
     val glassDispersion by AppSettings.glassDispersion.collectAsStateWithLifecycle()
+    val glassTransparency by AppSettings.glassTransparency.collectAsStateWithLifecycle()
+    val glassBlur by AppSettings.glassBlur.collectAsStateWithLifecycle()
+    val glassSaturation by AppSettings.glassSaturation.collectAsStateWithLifecycle()
+    val glassTint by AppSettings.glassTint.collectAsStateWithLifecycle()
+    val glassTintDarkness by AppSettings.glassTintDarkness.collectAsStateWithLifecycle()
     val progressiveBlur by AppSettings.progressiveBlur.collectAsStateWithLifecycle()
     val liquidGlassSupported = isGlassSupported()
     val lyricsBlur by AppSettings.lyricsBlur.collectAsStateWithLifecycle()
@@ -1240,6 +1249,72 @@ fun SettingsScreen(
                         onCheckedChange = AppSettings::setGlassDispersion,
                     )
                 }
+                // Lyra: Dial's glass options.
+                val glassTransparencyTitle = stringResource(R.string.glass_transparency)
+                row(glassTransparencyTitle, "glass", "transparency", "frost", "opacity", divided = false) {
+                    SliderRow(
+                        icon = SfIcons.AutoAwesome,
+                        title = glassTransparencyTitle,
+                        value = "${(glassTransparency * 100).roundToInt()}%",
+                        sliderValue = glassTransparency,
+                        onSliderValue = AppSettings::setGlassTransparency,
+                        valueRange = 0f..1f,
+                        steps = 0,
+                    )
+                }
+                val glassBlurTitle = stringResource(R.string.glass_blur)
+                row(glassBlurTitle, "glass", "blur", "frost", divided = false) {
+                    SliderRow(
+                        icon = SfIcons.AutoAwesome,
+                        title = glassBlurTitle,
+                        value = "${glassBlur.roundToInt()} dp",
+                        sliderValue = glassBlur,
+                        onSliderValue = { AppSettings.setGlassBlur(it.roundToInt().toFloat()) },
+                        valueRange = 0f..24f,
+                        steps = 23,
+                    )
+                }
+                val glassSaturationTitle = stringResource(R.string.glass_saturation)
+                row(glassSaturationTitle, "glass", "saturation", "colour", "color", "vibrancy", divided = false) {
+                    SliderRow(
+                        icon = SfIcons.AutoAwesome,
+                        title = glassSaturationTitle,
+                        value = "${(glassSaturation * 100).roundToInt()}%",
+                        sliderValue = glassSaturation,
+                        onSliderValue = AppSettings::setGlassSaturation,
+                        valueRange = 0f..2f,
+                        steps = 0,
+                    )
+                }
+                val glassTintTitle = stringResource(R.string.glass_tint)
+                row(glassTintTitle, "glass", "tint", "colour", "color", divided = false) {
+                    GlassTintRow(
+                        title = glassTintTitle,
+                        selected = glassTint,
+                        onSelect = AppSettings::setGlassTint,
+                    )
+                }
+                val glassTintDarknessTitle = stringResource(R.string.glass_tint_darkness)
+                row(glassTintDarknessTitle, "glass", "tint", "darkness", "dark", divided = false) {
+                    SliderRow(
+                        icon = SfIcons.AutoAwesome,
+                        title = glassTintDarknessTitle,
+                        value = "${(glassTintDarkness * 100).roundToInt()}%",
+                        sliderValue = glassTintDarkness,
+                        onSliderValue = AppSettings::setGlassTintDarkness,
+                        valueRange = 0f..1f,
+                        steps = 0,
+                    )
+                }
+                val glassResetTitle = stringResource(R.string.glass_reset)
+                row(glassResetTitle, "glass", "reset", "default", divided = false) {
+                    SettingsRow(
+                        icon = SfIcons.AutoAwesome,
+                        title = glassResetTitle,
+                        subtitle = stringResource(R.string.glass_reset_subtitle),
+                        onClick = AppSettings::resetGlass,
+                    )
+                }
                 val progressiveBlurTitle = stringResource(R.string.progressive_blur)
                 row(progressiveBlurTitle, "blur", "status bar", "top", divided = false) {
                     SettingsSubRow(
@@ -1922,13 +1997,21 @@ fun SettingsScreen(
                                         .clip(RoundedCornerShape(22.dp)),
                                 )
                             } else {
+                                // Lyra: the finished icon's visible middle, in a launcher's squircle.
                                 Image(
                                     painter = painterResource(preview),
                                     contentDescription = null,
                                     contentScale = ContentScale.Fit,
                                     modifier = Modifier
                                         .size(68.dp)
-                                        .scale(1.5f),
+                                        .clip(RoundedCornerShape(22.dp))
+                                        .then(
+                                            if (selected) {
+                                                Modifier.border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(22.dp))
+                                            } else {
+                                                Modifier
+                                            },
+                                        ),
                                 )
                             }
                             Text(
@@ -1972,29 +2055,21 @@ fun SettingsScreen(
         if (section == null && searchQuery.isBlank()) {
         Text(
             text = buildAnnotatedString {
-                append("bitchord $version  ")
+                append("Lyra $version  ")
                 val linkStyles = TextLinkStyles(
                     style = SpanStyle(
                         color = MaterialTheme.colorScheme.primary,
                         textDecoration = TextDecoration.Underline,
                     ),
                 )
-                withLink(LinkAnnotation.Url("https://github.com/kushagrasinghx/BitChord", linkStyles)) {
+                withLink(LinkAnnotation.Url("https://github.com/Prophet1218/Lyra", linkStyles)) {
                     append("GitHub")
                 }
-                append("  ")
-                withLink(LinkAnnotation.Url("https://github.com/kushagrasinghx", linkStyles)) {
-                    append("Developer")
+                append("\nBased on ")
+                withLink(LinkAnnotation.Url("https://github.com/kushagrasinghx/BitChord", linkStyles)) {
+                    append("BitChord")
                 }
-                append("  ")
-                withLink(LinkAnnotation.Url("https://discord.gg/pDdKfrdHY6", linkStyles)) {
-                    append("Discord")
-                }
-                append("  ")
-                withLink(LinkAnnotation.Url("https://bitchord.kushagrasingh.in/", linkStyles)) {
-                    append("Website")
-                }
-                append("\n~YouTube Music & Listen Together Backend")
+                append(" by kushagrasinghx (GPL-3.0)")
             },
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -2963,6 +3038,55 @@ internal fun Chevron() {
     )
 }
 
+/**
+ * Lyra: the glass tint, Dial's row of swatches: the theme's own (Lucent's),
+ * then white, black and a few colours.
+ */
+@Composable
+internal fun GlassTintRow(title: String, selected: String, onSelect: (String) -> Unit) {
+    Column(Modifier.padding(start = ROW_INSET, end = ROW_INSET, top = 12.dp, bottom = 10.dp)) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier.padding(start = ICON_SIZE + ICON_GAP),
+        )
+        Row(
+            modifier = Modifier
+                .padding(start = ICON_SIZE + ICON_GAP, top = 10.dp)
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            com.music.bitchord.ui.components.LyraGlassTint.entries.forEach { tint ->
+                val isSelected = tint.name == selected
+                val fill = tint.argb?.let { Color(it) }
+                val ring = MaterialTheme.colorScheme.primary
+                Box(
+                    modifier = Modifier
+                        .size(34.dp)
+                        .clip(CircleShape)
+                        .then(
+                            if (fill != null) {
+                                Modifier.background(fill)
+                            } else {
+                                Modifier.background(
+                                    Brush.linearGradient(listOf(Color(0xFFFAFAFC), Color(0xFF16181E))),
+                                )
+                            },
+                        )
+                        .border(
+                            if (isSelected) 2.5.dp else 1.dp,
+                            if (isSelected) ring else MaterialTheme.colorScheme.outline.copy(alpha = 0.5f),
+                            CircleShape,
+                        )
+                        .clickable { onSelect(tint.name) }
+                        .semantics { contentDescription = tint.name.lowercase() },
+                )
+            }
+        }
+    }
+}
+
 /** A continuous setting: label and current value on one line, track beneath. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -3011,22 +3135,12 @@ internal fun SliderRow(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        Slider(
+        // Lyra: Lucent's slider.
+        com.music.bitchord.ui.components.LucentSlider(
             value = sliderValue,
             onValueChange = onSliderValue,
             valueRange = valueRange,
             steps = steps,
-            colors = colors,
-            // Bare track: the step ticks and the end-stop dot are noise when the
-            // value is already spelled out on the line above.
-            track = { state ->
-                SliderDefaults.Track(
-                    sliderState = state,
-                    colors = colors,
-                    drawStopIndicator = null,
-                    drawTick = { _, _ -> },
-                )
-            },
             modifier = Modifier.padding(start = ICON_SIZE + ICON_GAP),
         )
     }
