@@ -90,9 +90,13 @@ half4 main(float2 coord) {
     float2 p = (coord + offset) - hs;
     float2 q = abs(p) - hs + float2(radius);
     float d = length(max(q, float2(0.0))) + min(max(q.x, q.y), 0.0) - radius;
-    if (d > 0.0) {
-        return content.eval(coord);
-    }
+    // Lyra 1.8.0: no hard cut at the outline. The lens is worked out at half
+    // resolution, and stopping dead at d = 0 left a staircase of half-res
+    // pixels along every curve (lit rim inside, bare picture outside) that the
+    // full-resolution clip could not hide. Past the outline the edge is simply
+    // held, so the rim's last row carries on and the surface's own
+    // anti-aliased clip draws the curve.
+    d = min(d, 0.0);
     float2 n = float2(0.0, 1.0);
     if (q.x > 0.0 && q.y > 0.0) {
         n = normalize(q);
