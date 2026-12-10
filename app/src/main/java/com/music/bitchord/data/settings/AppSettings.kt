@@ -587,6 +587,16 @@ object AppSettings {
     /** Lyra (from Dial): snow behind the pages from 1 December to 5 January. */
     val seasonalSnow = MutableStateFlow(true)
 
+    /**
+     * Lyra (from Dial's Settings › Layout): the bottom bar's pages, in order,
+     * each on or off. Ids are MainActivity's tab indices (Home 0, Explore 1,
+     * Radio 2, Library 3); Search always keeps its own place at the end.
+     */
+    val navTabs = MutableStateFlow(NAV_DEFAULT_ORDER.map { OrderedToggle(it, true) })
+
+    /** Lyra (from Dial): the tab the app opens on. */
+    val startPage = MutableStateFlow(NAV_HOME)
+
     /** Blurs unfocused lyric lines, keeping the active line sharp. */
     val lyricsBlur = MutableStateFlow(true)
 
@@ -1175,6 +1185,8 @@ object AppSettings {
         ambientLight.value = prefs.getBoolean(KEY_AMBIENT_LIGHT, true)
         songAccent.value = prefs.getBoolean(KEY_SONG_ACCENT, true)
         seasonalSnow.value = prefs.getBoolean(KEY_SEASONAL_SNOW, true)
+        navTabs.value = readNavTabs(prefs.getString(KEY_NAV_TABS, null))
+        startPage.value = prefs.getInt(KEY_START_PAGE, NAV_HOME).takeIf { it in NAV_DEFAULT_ORDER || it == NAV_SEARCH } ?: NAV_HOME
         lyricsBlur.value = prefs.getBoolean(KEY_LYRICS_BLUR, true)
         lyricsOffsetMs.value = prefs.getInt(KEY_LYRICS_OFFSET_MS, 0)
             .coerceIn(MIN_LYRICS_OFFSET_MS, MAX_LYRICS_OFFSET_MS)
@@ -1772,6 +1784,32 @@ object AppSettings {
     fun setSeasonalSnow(value: Boolean) {
         seasonalSnow.value = value
         prefs.edit().putBoolean(KEY_SEASONAL_SNOW, value).apply()
+    }
+
+    /** Saves the bar's pages; Home stays on if everything else would be off. */
+    fun setNavTabs(value: List<OrderedToggle<Int>>) {
+        val fixed = if (value.none { it.enabled }) value.map { if (it.item == NAV_HOME) it.copy(enabled = true) else it } else value
+        navTabs.value = fixed
+        prefs.edit().putString(KEY_NAV_TABS, fixed.joinToString(",") { "${it.item}:${if (it.enabled) 1 else 0}" }).apply()
+    }
+
+    fun setStartPage(value: Int) {
+        startPage.value = value
+        prefs.edit().putInt(KEY_START_PAGE, value).apply()
+    }
+
+    /** The bar's pages as shown: the ones switched on, in order, then Search. */
+    fun visibleNavPages(tabs: List<OrderedToggle<Int>> = navTabs.value): List<Int> =
+        tabs.filter { it.enabled }.map { it.item } + NAV_SEARCH
+
+    private fun readNavTabs(saved: String?): List<OrderedToggle<Int>> {
+        val read = saved.orEmpty().split(',').mapNotNull { part ->
+            val bits = part.split(':')
+            val id = bits.getOrNull(0)?.toIntOrNull()?.takeIf { it in NAV_DEFAULT_ORDER } ?: return@mapNotNull null
+            OrderedToggle(id, bits.getOrNull(1) != "0")
+        }.distinctBy { it.item }
+        val missing = NAV_DEFAULT_ORDER.filter { id -> read.none { it.item == id } }.map { OrderedToggle(it, true) }
+        return (read + missing).let { list -> if (list.none { it.enabled }) NAV_DEFAULT_ORDER.map { OrderedToggle(it, true) } else list }
     }
 
     fun setHighPerformanceMode(value: Boolean) {
@@ -2585,6 +2623,14 @@ object AppSettings {
     private const val KEY_AMBIENT_LIGHT = "lyra_ambient_light"
     private const val KEY_SONG_ACCENT = "lyra_song_accent"
     private const val KEY_SEASONAL_SNOW = "lyra_seasonal_snow"
+    private const val KEY_NAV_TABS = "lyra_nav_tabs"
+    private const val KEY_START_PAGE = "lyra_start_page"
+
+    const val NAV_HOME = 0
+    const val NAV_EXPLORE = 1
+    const val NAV_RADIO = 2
+    const val NAV_LIBRARY = 3
+    const val NAV_SEARCH = 4
     private const val KEY_LYRICS_BLUR = "lyrics_blur"
     private const val KEY_LYRICS_OFFSET_MS = "lyrics_offset_ms"
     private const val KEY_TRANSLATION_LANGUAGE = "translation_language"
@@ -2659,5 +2705,12 @@ object AppSettings {
     private const val KEY_LAST_VERSION_CODE = "last_version_code"
 }
 
+/** One entry of a list that can be reordered and switched on or off item by item (from Dial). */
+data class OrderedToggle<T>(val item: T, val enabled: Boolean)
 
-
+/**
+ * The bar's pages before any are moved: Home, Explore, Radio, Library. Top
+ * level rather than in [AppSettings], whose own fields are set up from it
+ * before the object's later lines would have run.
+ */
+val NAV_DEFAULT_ORDER: List<Int> = listOf(0, 1, 2, 3)

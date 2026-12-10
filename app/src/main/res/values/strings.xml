@@ -1517,4 +1517,14 @@
     <string name="song_accent_subtitle" translatable="false">The logo, the selected tab and the playing song take the song\'s colour</string>
     <string name="seasonal_snow" translatable="false">Seasonal Snow</string>
     <string name="seasonal_snow_subtitle" translatable="false">Snow behind the pages from 1 December to 5 January</string>
+    <string name="layout_settings">Layout</string>
+    <string name="start_screen">Start Screen</string>
+    <string name="start_screen_subtitle">The page Lyra opens on</string>
+    <string name="nav_bar_tabs">Navigation Bar</string>
+    <string name="nav_bar_tabs_subtitle">Select the tabs shown on the navigation bar</string>
+    <string name="nav_bar_tabs_note">Drag the handles to change the order. Search always stays at the end of the bar.</string>
+    <string name="home_sections">Home Sections</string>
+    <string name="home_section_recents">Recents</string>
+    <string name="home_section_top_picks">Top Picks for You</string>
+    <string name="home_section_moods">Find Your Mood</string>
 </resources>

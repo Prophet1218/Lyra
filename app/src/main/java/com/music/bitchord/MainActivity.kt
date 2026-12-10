@@ -578,7 +578,15 @@ private fun BitChordApp(
     // rather than inside the bar because the page's scroll is what drives it,
     // and the page is a sibling of the bar rather than a child.
     val navBarScroll = rememberFloatingTabBarScrollConnection()
-    var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+    // Lyra (from Dial's Settings › Layout): opens on the start page picked there.
+    var selectedTab by rememberSaveable { mutableIntStateOf(AppSettings.startPage.value) }
+    // The bar's pages, as Settings › Layout orders and switches them; Search last.
+    val navTabsSetting by AppSettings.navTabs.collectAsStateWithLifecycle()
+    val barPages = remember(navTabsSetting) { AppSettings.visibleNavPages(navTabsSetting) }
+    // A page switched off while it is open hands over to the first one left.
+    LaunchedEffect(barPages, selectedTab) {
+        if (selectedTab !in barPages) selectedTab = barPages.first()
+    }
     // Explore loads the first time it's shown, not at launch beside Home.
     LaunchedEffect(selectedTab) {
         if (selectedTab == TAB_EXPLORE) viewModel.onExploreShown()
@@ -1398,6 +1406,8 @@ private fun BitChordApp(
             BottomTab(searchLabel, BitChordIcons.TabSearch),
         )
     }
+    // What the bar draws: [tabs] (indexed by page id) in Settings › Layout's order.
+    val barTabs = remember(tabs, barPages) { barPages.map { tabs[it] } }
 
     val scope = rememberCoroutineScope()
 
@@ -2940,9 +2950,10 @@ private fun BitChordApp(
     // minimizes the app. The gesture and the bar's back button both come here,
     // so they can never disagree about what is on top.
     val canGoBack = navigator.entries.isNotEmpty() || detailStack.isNotEmpty() ||
-        selectedMoodGenre != null || selectedTab != TAB_HOME
+        selectedMoodGenre != null || selectedTab != barPages.first()
     val goBack: () -> Unit = {
-        if (!navigator.pop() && !viewModel.closeMoodGenre()) selectedTab = TAB_HOME
+        // Back to the bar's first page: Home, unless Home has been moved or switched off.
+        if (!navigator.pop() && !viewModel.closeMoodGenre()) selectedTab = barPages.first()
     }
 
     // Lyra (from Dial): the playing song's colour. The Home mark, the selected
@@ -4430,7 +4441,9 @@ private fun BitChordApp(
                 // One tab handler, whichever bar is drawing it.
                 // A tab is a fresh start: everything pushed over the old one —
                 // routes and release pages alike — goes with it.
-                val onTabSelected: (Int) -> Unit = { index ->
+                val onTabSelected: (Int) -> Unit = { barIndex ->
+                    // The bars count in their own order; the pages are keyed by id.
+                    val index = barPages.getOrElse(barIndex) { TAB_HOME }
                     navigator.clear()
                     viewModel.closeMoodGenre()
                     selectedTab = index
@@ -4472,8 +4485,8 @@ private fun BitChordApp(
                     // controls dock into the tab bar rather than riding above it,
                     // and the pair folds together on scroll. See [GlassNavBar].
                     GlassNavBar(
-                        tabs = tabs,
-                        selectedIndex = selectedTab,
+                        tabs = barTabs,
+                        selectedIndex = barPages.indexOf(selectedTab).coerceAtLeast(0),
                         onTabSelected = onTabSelected,
                         scrollConnection = navBarScroll,
                         song = player.song,
@@ -4540,8 +4553,8 @@ private fun BitChordApp(
                         Spacer(Modifier.height(8.dp))
                     }
                     FloatingBottomBar(
-                        tabs = tabs,
-                        selectedIndex = selectedTab,
+                        tabs = barTabs,
+                        selectedIndex = barPages.indexOf(selectedTab).coerceAtLeast(0),
                         hazeState = hazeState,
                         onTabSelected = onTabSelected,
                         onActiveTabTap = onActiveTabTap,

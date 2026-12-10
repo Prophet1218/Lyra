@@ -125,9 +125,14 @@ fun GlassNavBar(
     val pillShape = remember { RoundedCornerShape(percent = 50) }
     val contentColor = glassContentColor()
     // Lyra: the selected tab takes the playing song's colour, as Dial's does.
-    // Read through a state inside the held tab lambdas below (see contentKey),
-    // so the song's colour easing in recolours the glyph without re-keying.
-    val selectedColorState = rememberUpdatedState(com.music.bitchord.ui.theme.LocalNowPlayingTint.current ?: contentColor)
+    // Lyra (from Dial): the selected tab wears the playing song's colour from
+    // the moment the song starts, not only after the next tab switch. The tab
+    // lambdas below are held per contentKey, so the colour has to be part of
+    // that key: the settled colour, not the eased one, so a song change
+    // re-keys the row once rather than on every frame of the fade.
+    val songTintOn = com.music.bitchord.ui.theme.LocalNowPlayingTint.current != null
+    val songTintSettled = com.music.bitchord.ui.theme.rememberNowPlayingTint(song?.thumbnailUrl, fadeMs = 0)
+    val selectedColor = songTintSettled?.takeIf { songTintOn } ?: contentColor
     val unselectedColor = contentColor.copy(alpha = 0.65f)
     val haptics = rememberHaptics()
 
@@ -239,8 +244,8 @@ fun GlassNavBar(
         ),
         // Held too: this is declared `Any?`, so a fresh list every pass is a
         // changed argument by identity and defeats skipping on its own.
-        contentKey = remember(selectedIndex, tabs, contentColor) {
-            listOf(selectedIndex, tabs, contentColor)
+        contentKey = remember(selectedIndex, tabs, contentColor, selectedColor) {
+            listOf(selectedIndex, tabs, contentColor, selectedColor)
         },
         // Expanded, Search shares the tab pill; collapsed, it is the circle at
         // the end of the row.
@@ -248,7 +253,7 @@ fun GlassNavBar(
     ) {
         tabs.forEachIndexed { index, tab ->
             val isSelected = index == selectedIndex
-            val tint = if (isSelected) selectedColorState.value else unselectedColor
+            val tint = if (isSelected) selectedColor else unselectedColor
             val onClick = {
                 if (isSelected) {
                     onActiveTabTap()

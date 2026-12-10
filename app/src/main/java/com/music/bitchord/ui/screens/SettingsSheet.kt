@@ -1055,20 +1055,6 @@ fun SettingsScreen(
                     onClick = { AppSettings.setPreferMusicOnly(!preferMusicOnly) },
                 )
             }
-            val hideRecentsTitle = stringResource(R.string.hide_recents)
-            row(hideRecentsTitle, "recents", "recent", "history", "feed", "home") {
-                SettingsRow(
-                    icon = SfIcons.VisibilityOff,
-                    title = hideRecentsTitle,
-                    trailing = {
-                        IosSwitch(
-                            checked = hideRecents,
-                            onCheckedChange = AppSettings::setHideRecents,
-                        )
-                    },
-                    onClick = { AppSettings.setHideRecents(!hideRecents) },
-                )
-            }
             val hideHomeVideosTitle = stringResource(R.string.hide_home_videos)
             row(hideHomeVideosTitle, "video", "music video", "feed", "home") {
                 SettingsRow(
@@ -1082,49 +1068,6 @@ fun SettingsScreen(
                         )
                     },
                     onClick = { AppSettings.setHideHomeVideos(!hideHomeVideos) },
-                )
-            }
-            val hideTopPicksTitle = stringResource(R.string.hide_top_picks)
-            row(hideTopPicksTitle, "top picks", "recommendations", "feed", "home") {
-                SettingsRow(
-                    icon = SfIcons.AutoAwesome,
-                    title = hideTopPicksTitle,
-                    trailing = {
-                        IosSwitch(
-                            checked = hideTopPicks,
-                            onCheckedChange = AppSettings::setHideTopPicks,
-                        )
-                    },
-                    onClick = { AppSettings.setHideTopPicks(!hideTopPicks) },
-                )
-            }
-            val hideHomeMoodsTitle = stringResource(R.string.hide_home_moods)
-            row(hideHomeMoodsTitle, "mood", "moods", "find your mood", "feed", "home") {
-                SettingsRow(
-                    icon = SfIcons.Star,
-                    title = hideHomeMoodsTitle,
-                    trailing = {
-                        IosSwitch(
-                            checked = hideHomeMoods,
-                            onCheckedChange = AppSettings::setHideHomeMoods,
-                        )
-                    },
-                    onClick = { AppSettings.setHideHomeMoods(!hideHomeMoods) },
-                )
-            }
-            val squareVideoThumbnailsTitle = stringResource(R.string.square_video_thumbnails)
-            row(squareVideoThumbnailsTitle, "video", "thumbnail", "cover", "artwork", "player") {
-                SettingsRow(
-                    icon = SfIcons.Apps,
-                    title = squareVideoThumbnailsTitle,
-                    subtitle = stringResource(R.string.square_video_thumbnails_subtitle),
-                    trailing = {
-                        IosSwitch(
-                            checked = squareVideoThumbnails,
-                            onCheckedChange = AppSettings::setSquareVideoThumbnails,
-                        )
-                    },
-                    onClick = { AppSettings.setSquareVideoThumbnails(!squareVideoThumbnails) },
                 )
             }
         }
@@ -1606,6 +1549,57 @@ fun SettingsScreen(
                         onClick = onTranslationLanguage,
                     )
                 }
+            }
+        }
+
+        // Lyra: Dial's Settings › Layout, with the parts Lyra has — the bar's
+        // pages, the start page, Home's sections and the thumbnails' crop.
+        if (shows(SettingsCategory.LAYOUT)) SearchableSettingsGroup(search, header = stringResource(R.string.layout_settings)) {
+            val startScreenTitle = stringResource(R.string.start_screen)
+            row(startScreenTitle, "default", "open", "launch", "tab", "start") {
+                StartScreenSetting(startScreenTitle)
+            }
+            val navTabsTitle = stringResource(R.string.nav_bar_tabs)
+            row(navTabsTitle, "navigation", "bar", "tabs", "explore", "radio", "library", "reorder") {
+                NavBarTabsSetting(navTabsTitle)
+            }
+            val homeSectionsTitle = stringResource(R.string.home_sections)
+            val recentsLabel = stringResource(R.string.home_section_recents)
+            val topPicksLabel = stringResource(R.string.home_section_top_picks)
+            val moodsLabel = stringResource(R.string.home_section_moods)
+            row(
+                homeSectionsTitle, "home", "sections", "show", "hide", "top picks", "mood", "recents",
+                recentsLabel, topPicksLabel, moodsLabel,
+            ) {
+                androidx.compose.foundation.layout.Column {
+                    SettingsRow(icon = SfIcons.Apps, title = homeSectionsTitle)
+                    listOf(
+                        Triple(recentsLabel, !hideRecents) { on: Boolean -> AppSettings.setHideRecents(!on) },
+                        Triple(topPicksLabel, !hideTopPicks) { on: Boolean -> AppSettings.setHideTopPicks(!on) },
+                        Triple(moodsLabel, !hideHomeMoods) { on: Boolean -> AppSettings.setHideHomeMoods(!on) },
+                    ).forEach { (label, shown, set) ->
+                        SettingsRow(
+                            title = label,
+                            trailing = { IosSwitch(checked = shown, onCheckedChange = set) },
+                            onClick = { set(!shown) },
+                        )
+                    }
+                }
+            }
+            val squareVideoThumbnailsTitle = stringResource(R.string.square_video_thumbnails)
+            row(squareVideoThumbnailsTitle, "video", "thumbnail", "cover", "artwork", "player") {
+                SettingsRow(
+                    icon = SfIcons.Apps,
+                    title = squareVideoThumbnailsTitle,
+                    subtitle = stringResource(R.string.square_video_thumbnails_subtitle),
+                    trailing = {
+                        IosSwitch(
+                            checked = squareVideoThumbnails,
+                            onCheckedChange = AppSettings::setSquareVideoThumbnails,
+                        )
+                    },
+                    onClick = { AppSettings.setSquareVideoThumbnails(!squareVideoThumbnails) },
+                )
             }
         }
 
@@ -3244,6 +3238,7 @@ enum class SettingsCategory(@param:StringRes val title: Int) {
     PLAYBACK(R.string.playback),
     CONTENT_PREFERENCES(R.string.content_preferences),
     APPEARANCE(R.string.appearance),
+    LAYOUT(R.string.layout_settings),
     PERFORMANCE(R.string.performance),
     LOCAL_MUSIC(R.string.local_music),
     STORAGE(R.string.storage),
@@ -3258,6 +3253,7 @@ enum class SettingsCategory(@param:StringRes val title: Int) {
             PLAYBACK -> SfIcons.PlayCircle
             CONTENT_PREFERENCES -> SfIcons.Video
             APPEARANCE -> SfIcons.Appearance
+            LAYOUT -> SfIcons.Apps
             PERFORMANCE -> SfIcons.Performance
             LOCAL_MUSIC -> SfIcons.LibraryMusic
             STORAGE -> SfIcons.Storage
