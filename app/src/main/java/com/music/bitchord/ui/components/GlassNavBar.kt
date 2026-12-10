@@ -9,6 +9,8 @@
 
 package com.music.bitchord.ui.components
 
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
@@ -133,6 +135,10 @@ fun GlassNavBar(
     val songTintOn = com.music.bitchord.ui.theme.LocalNowPlayingTint.current != null
     val songTintSettled = com.music.bitchord.ui.theme.rememberNowPlayingTint(song?.thumbnailUrl, fadeMs = 0)
     val selectedColor = songTintSettled?.takeIf { songTintOn } ?: contentColor
+    // The colour drawn eases over to [selectedColor] as the ambient light and
+    // the Home mark do. Read through a state inside the icon and label below,
+    // so each frame of the fade redraws only them; the row is re-keyed once.
+    val selectedEased = animateColorAsState(selectedColor, tween(TAB_TINT_FADE_MS), label = "tabSongTint")
     val unselectedColor = contentColor.copy(alpha = 0.65f)
     val haptics = rememberHaptics()
 
@@ -253,7 +259,7 @@ fun GlassNavBar(
     ) {
         tabs.forEachIndexed { index, tab ->
             val isSelected = index == selectedIndex
-            val tint = if (isSelected) selectedColor else unselectedColor
+            val tint: () -> Color = { if (isSelected) selectedEased.value else unselectedColor }
             val onClick = {
                 if (isSelected) {
                     onActiveTabTap()
@@ -272,7 +278,7 @@ fun GlassNavBar(
                 Icon(
                     imageVector = tab.icon,
                     contentDescription = tab.label,
-                    tint = tint,
+                    tint = tint(),
                     modifier = Modifier
                         .size(TAB_ICON_SIZE)
                         .drawBehind {
@@ -295,7 +301,7 @@ fun GlassNavBar(
                 Text(
                     text = tab.label,
                     style = tabLabelStyle(),
-                    color = tint,
+                    color = tint(),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     // The library's Tab stacks the glyph and the label
@@ -567,3 +573,6 @@ private val ACCESSORY_ART_CORNER = ACCESSORY_ART_SIZE / 2
 
 /** The expanded play glyph: its triangle about Apple's 15pt tall. */
 private val EXPANDED_GLYPH_SIZE = 29.dp
+
+/** As the ambient light's and the Home mark's colour fade. */
+private const val TAB_TINT_FADE_MS = 900
