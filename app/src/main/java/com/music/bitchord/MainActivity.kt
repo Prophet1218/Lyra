@@ -32,6 +32,8 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
@@ -169,6 +171,7 @@ import com.music.bitchord.data.settings.LibrarySort
 import com.music.bitchord.data.settings.ThemeMode
 import com.music.bitchord.ui.components.AccountProfileSelector
 import com.music.bitchord.ui.components.accountCardMotion
+import com.music.bitchord.ui.components.ambientBlobs
 import com.music.bitchord.ui.components.DacVolumeHud
 import com.music.bitchord.ui.components.DacVolumeKeys
 import com.music.bitchord.ui.components.LocalPlayingBarsMotion
@@ -2942,6 +2945,40 @@ private fun BitChordApp(
         if (!navigator.pop() && !viewModel.closeMoodGenre()) selectedTab = TAB_HOME
     }
 
+    // Lyra (from Dial): the playing song's colour. The Home mark, the selected
+    // tab and the playing row wear it, and the ambient light behind the pages
+    // drifts in it. Eased for the chrome that reads [LocalNowPlayingTint];
+    // the theme's primary takes the settled colour at once, so a song change
+    // does not recompose the whole app on every frame of the fade.
+    val songAccentOn by AppSettings.songAccent.collectAsStateWithLifecycle()
+    val ambientLightOn by AppSettings.ambientLight.collectAsStateWithLifecycle()
+    val seasonalSnowOn by AppSettings.seasonalSnow.collectAsStateWithLifecycle()
+    val songArtwork = player.song?.thumbnailUrl
+    val songTintEased = com.music.bitchord.ui.theme.rememberNowPlayingTint(songArtwork)
+    val songTintSettled = com.music.bitchord.ui.theme.rememberNowPlayingTint(songArtwork, fadeMs = 0)
+    val songDominant = com.music.bitchord.ui.theme.rememberArtworkDominant(songArtwork)
+    val reduceAnimationNow by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
+    val ambientLight = if (ambientLightOn) {
+        val main = songTintSettled ?: com.music.bitchord.ui.components.AmbientLyraColor
+        com.music.bitchord.ui.components.rememberAmbientBlobs(
+            primary = main,
+            secondary = songDominant?.takeIf { songTintSettled != null }
+                ?: com.music.bitchord.ui.components.ambientCompanion(main),
+            // Held still under the open player: each step redraws the page
+            // and the glass over it, for nobody.
+            animate = !reduceAnimationNow && !showNowPlaying,
+        )
+    } else {
+        null
+    }
+    val baseScheme = MaterialTheme.colorScheme
+    val accentScheme = remember(baseScheme, songTintSettled, songAccentOn) {
+        if (songAccentOn && songTintSettled != null) baseScheme.copy(primary = songTintSettled) else baseScheme
+    }
+    androidx.compose.runtime.CompositionLocalProvider(
+        com.music.bitchord.ui.theme.LocalNowPlayingTint provides songTintEased.takeIf { songAccentOn },
+    ) {
+    MaterialTheme(colorScheme = accentScheme) {
     Box(
         Modifier
             .fillMaxSize()
@@ -2998,6 +3035,10 @@ private fun BitChordApp(
                 .snapshotBackdropSource(pageBackdrop, floor = MaterialTheme.colorScheme.background),
         ) {
             Box(Modifier.weight(1f).fillMaxHeight()) {
+                // Lyra (from Dial): snow in the winter holidays, behind the
+                // pages and outside the layer the glass samples, so its
+                // every-frame motion re-blurs nothing.
+                com.music.bitchord.ui.seasonal.SeasonalSnow(on = seasonalSnowOn && !reduceAnimationNow && !showNowPlaying)
                 AnimatedContent(
                     // Whatever is on top of the back stack — see [AppNavigator].
                     targetState = when {
@@ -3046,7 +3087,21 @@ private fun BitChordApp(
                         // sliding over each other would show through each other.
                         val routeMove = (initial is AppDestination.Route || target is AppDestination.Route) &&
                             initial !is AppDestination.Release && target !is AppDestination.Release
-                        if (tabSwap || libraryShowAllSwap) {
+                        if (libraryShowAllSwap) {
+                            EnterTransition.None togetherWith ExitTransition.None
+                        } else if (tabSwap && !reduceAnimationNow) {
+                            // Lyra (from Dial): tabs fade through. The page leaving
+                            // fades quickly, then the new one fades and settles in
+                            // from a touch smaller. Not a crossfade: two pages at
+                            // half strength over each other read as neither.
+                            (
+                                fadeIn(tween(TAB_FADE_IN_MS, delayMillis = TAB_FADE_OUT_MS, easing = LinearOutSlowInEasing)) +
+                                    scaleIn(
+                                        tween(TAB_FADE_IN_MS, delayMillis = TAB_FADE_OUT_MS, easing = LinearOutSlowInEasing),
+                                        initialScale = TAB_FADE_IN_SCALE,
+                                    )
+                                ) togetherWith fadeOut(tween(TAB_FADE_OUT_MS, easing = FastOutLinearInEasing))
+                        } else if (tabSwap) {
                             EnterTransition.None togetherWith ExitTransition.None
                         } else if (routeMove) {
                             val inId = (target as? AppDestination.Route)?.entry?.id ?: Long.MIN_VALUE
@@ -3087,7 +3142,11 @@ private fun BitChordApp(
                             } else {
                                 Modifier
                             },
-                        ),
+                        )
+                        // Lyra (from Dial): the ambient light, innermost so the
+                        // glass bars and blurs that sample the pages see it too;
+                        // the pages' own enter/exit fades leave it alone.
+                        .ambientBlobs(ambientLight),
                     label = "content",
                 ) { destination ->
                     // Every branch below reads `destination` rather than the
@@ -6332,6 +6391,8 @@ private fun BitChordApp(
         }
 
     }
+    }
+    }
 }
 
 /**
@@ -6699,6 +6760,11 @@ private suspend fun LazyListState.scrollToTopEased() {
 
 /** Safely converts a nullable Float to non-null, defaulting to 0f for null. */
 private fun Float?.orZero(): Float = this ?: 0f
+
+/** Lyra (from Dial): a tab's fade through — out quickly, then in from a touch smaller. */
+private const val TAB_FADE_OUT_MS = 90
+private const val TAB_FADE_IN_MS = 220
+private const val TAB_FADE_IN_SCALE = 0.96f
 
 /** Lyra: a pushed or popped page's move through depth (see the content's transitionSpec). */
 private const val PAGE_MOVE_MS = 380

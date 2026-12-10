@@ -7,6 +7,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -151,6 +153,55 @@ fun rememberArtworkTopBandLuminance(
     imageUrl: String?,
     artPx: Int = CARD_ART_PX,
 ): Float? = rememberArtworkSeed(imageUrl, artPx)?.topBandLuminance
+
+/**
+ * Lyra (from Dial): the playing song's one accent colour, for the chrome that
+ * takes it on — the Home mark, the selected tab, the playing row, the ambient
+ * light behind the pages. Null while nothing plays (or the setting is off), so
+ * each caller keeps its own colour then.
+ */
+val LocalNowPlayingTint = compositionLocalOf<Color?> { null }
+
+/**
+ * The accent of the artwork at [artworkUrl], made legible on the theme's
+ * background, or null while nothing plays. Until a new sleeve has been read
+ * the last song's colour holds; the change crossfades unless "Reduce
+ * animation" is on.
+ */
+@Composable
+fun rememberNowPlayingTint(
+    artworkUrl: String?,
+    dark: Boolean = MaterialTheme.colorScheme.background.luminance() < 0.5f,
+    fadeMs: Int = NOW_PLAYING_TINT_FADE_MS,
+): Color? {
+    val reduceAnimation by PlayerPlatform.host.settings.reduceAnimation.collectAsStateWithLifecycle()
+    val seed = rememberArtworkSeed(artworkUrl, CARD_ART_PX)
+    var settled by remember { mutableStateOf<Color?>(null) }
+    val target = when {
+        artworkUrl == null -> null
+        seed != null -> accentOf(seed.vibrant, dark)
+        else -> settled
+    }
+    SideEffect { settled = target }
+    if (target == null) return null
+    val spec: AnimationSpec<Color> = if (reduceAnimation || fadeMs <= 0) snap() else tween(fadeMs)
+    return animateColorAsState(target, spec, label = "nowPlayingTint").value
+}
+
+/** The artwork's most common colour, unadjusted; null while it is still being read. */
+@Composable
+fun rememberArtworkDominant(imageUrl: String?): Color? = rememberArtworkSeed(imageUrl, CARD_ART_PX)?.dominant
+
+/**
+ * [color] made into an accent: saturated enough to read as a colour and lit
+ * so it stays legible on the theme's background.
+ */
+fun accentOf(color: Color, dark: Boolean): Color = color.withHsl(
+    saturation = { adaptedArtworkSaturation(it, minimum = 0.55f, maximum = 1f) },
+    lightness = { if (dark) it.coerceIn(0.62f, 0.78f) else it.coerceIn(0.30f, 0.44f) },
+)
+
+private const val NOW_PLAYING_TINT_FADE_MS = 900
 
 @Composable
 private fun rememberArtworkSeed(imageUrl: String?, artPx: Int): Seed? {

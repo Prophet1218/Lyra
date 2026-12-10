@@ -1,5 +1,7 @@
-## Lyra 1.5.0
+## Lyra 1.6.0
 
-- **Új ikonok:** Aurora Note (alapértelmezett), Aurora, Glass Vinyl, Headphones. A régi ikonok törölve; frissítés után mindenkinél az Aurora Note lesz bekapcsolva.
-- **Albumkép a lezárt képernyőn és az Origin Islanden:** a médiamunkamenet mostantól a Coil-lal tölti be a borítót (gyorsítótárazva), így a rendszer felületei is megkapják.
-- **Fiókválasztó animáció:** a profilképre koppintva a menü a jobb felső sarokból rugósan nyílik és finoman záródik, a háttér pedig áttűnéssel jelenik meg.
+- **Ambient light (Dialból):** lágy, lassan sodródó színfoltok a lapok mögött, a játszott dal színében (ha nem szól semmi, Lyra-kékben). Az üveg sávok is átveszik.
+- **Dal színe:** a Home logó, a kiválasztott fül és a listában éppen játszott dal felveszi a zene színét, dalváltáskor finoman átúszik.
+- **Lapváltó animáció (Dialból):** fülváltáskor a régi lap gyorsan elhalványul, az új kicsit kisebbről úszik be.
+- **Téli hóesés (Dialból):** december 1. és január 5. között halk hópelyhek a lapok mögött.
+- Mindhárom külön kapcsolható a Beállításokban (Ambient Light, Song Colour Accent, Seasonal Snow).

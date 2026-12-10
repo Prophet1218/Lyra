@@ -267,6 +267,9 @@ fun SettingsScreen(
     val glassTint by AppSettings.glassTint.collectAsStateWithLifecycle()
     val glassTintDarkness by AppSettings.glassTintDarkness.collectAsStateWithLifecycle()
     val progressiveBlur by AppSettings.progressiveBlur.collectAsStateWithLifecycle()
+    val ambientLight by AppSettings.ambientLight.collectAsStateWithLifecycle()
+    val songAccent by AppSettings.songAccent.collectAsStateWithLifecycle()
+    val seasonalSnow by AppSettings.seasonalSnow.collectAsStateWithLifecycle()
     val liquidGlassSupported = isGlassSupported()
     val lyricsBlur by AppSettings.lyricsBlur.collectAsStateWithLifecycle()
     val animatedCanvas by AppSettings.animatedCanvas.collectAsStateWithLifecycle()
@@ -1323,6 +1326,51 @@ fun SettingsScreen(
                         onCheckedChange = AppSettings::setProgressiveBlur,
                     )
                 }
+            }
+            val ambientLightTitle = stringResource(R.string.ambient_light)
+            row(ambientLightTitle, "ambient", "light", "background", "colour", "color") {
+                SettingsRow(
+                    icon = SfIcons.AutoAwesome,
+                    title = ambientLightTitle,
+                    subtitle = stringResource(R.string.ambient_light_subtitle),
+                    trailing = {
+                        IosSwitch(
+                            checked = ambientLight,
+                            onCheckedChange = AppSettings::setAmbientLight,
+                        )
+                    },
+                    onClick = { AppSettings.setAmbientLight(!ambientLight) },
+                )
+            }
+            val songAccentTitle = stringResource(R.string.song_accent)
+            row(songAccentTitle, "accent", "colour", "color", "song", "tint") {
+                SettingsRow(
+                    icon = SfIcons.AutoAwesome,
+                    title = songAccentTitle,
+                    subtitle = stringResource(R.string.song_accent_subtitle),
+                    trailing = {
+                        IosSwitch(
+                            checked = songAccent,
+                            onCheckedChange = AppSettings::setSongAccent,
+                        )
+                    },
+                    onClick = { AppSettings.setSongAccent(!songAccent) },
+                )
+            }
+            val seasonalSnowTitle = stringResource(R.string.seasonal_snow)
+            row(seasonalSnowTitle, "snow", "winter", "christmas", "seasonal") {
+                SettingsRow(
+                    icon = SfIcons.AutoAwesome,
+                    title = seasonalSnowTitle,
+                    subtitle = stringResource(R.string.seasonal_snow_subtitle),
+                    trailing = {
+                        IosSwitch(
+                            checked = seasonalSnow,
+                            onCheckedChange = AppSettings::setSeasonalSnow,
+                        )
+                    },
+                    onClick = { AppSettings.setSeasonalSnow(!seasonalSnow) },
+                )
             }
             // Left out where the player won't honour it: a window too wide for
             // the player to fill and too narrow to stand a page beside it keeps

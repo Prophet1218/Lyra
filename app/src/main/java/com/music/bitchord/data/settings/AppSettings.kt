@@ -578,6 +578,15 @@ object AppSettings {
      */
     val progressiveBlur = MutableStateFlow(true)
 
+    /** Lyra (from Dial): soft colour light drifting behind the pages, in the playing song's colour. */
+    val ambientLight = MutableStateFlow(true)
+
+    /** Lyra (from Dial): the Home mark, the selected tab and the playing row take the song's colour. */
+    val songAccent = MutableStateFlow(true)
+
+    /** Lyra (from Dial): snow behind the pages from 1 December to 5 January. */
+    val seasonalSnow = MutableStateFlow(true)
+
     /** Blurs unfocused lyric lines, keeping the active line sharp. */
     val lyricsBlur = MutableStateFlow(true)
 
@@ -1163,6 +1172,9 @@ object AppSettings {
         glassTintDarkness.value = prefs.getFloat(KEY_GLASS_TINT_DARKNESS, 0f).coerceIn(0f, 1f)
         glassPerformance.value = prefs.getBoolean(KEY_GLASS_PERFORMANCE, false)
         progressiveBlur.value = prefs.getBoolean(KEY_PROGRESSIVE_BLUR, true)
+        ambientLight.value = prefs.getBoolean(KEY_AMBIENT_LIGHT, true)
+        songAccent.value = prefs.getBoolean(KEY_SONG_ACCENT, true)
+        seasonalSnow.value = prefs.getBoolean(KEY_SEASONAL_SNOW, true)
         lyricsBlur.value = prefs.getBoolean(KEY_LYRICS_BLUR, true)
         lyricsOffsetMs.value = prefs.getInt(KEY_LYRICS_OFFSET_MS, 0)
             .coerceIn(MIN_LYRICS_OFFSET_MS, MAX_LYRICS_OFFSET_MS)
@@ -1745,6 +1757,21 @@ object AppSettings {
     fun setProgressiveBlur(value: Boolean) {
         progressiveBlur.value = value
         prefs.edit().putBoolean(KEY_PROGRESSIVE_BLUR, value).apply()
+    }
+
+    fun setAmbientLight(value: Boolean) {
+        ambientLight.value = value
+        prefs.edit().putBoolean(KEY_AMBIENT_LIGHT, value).apply()
+    }
+
+    fun setSongAccent(value: Boolean) {
+        songAccent.value = value
+        prefs.edit().putBoolean(KEY_SONG_ACCENT, value).apply()
+    }
+
+    fun setSeasonalSnow(value: Boolean) {
+        seasonalSnow.value = value
+        prefs.edit().putBoolean(KEY_SEASONAL_SNOW, value).apply()
     }
 
     fun setHighPerformanceMode(value: Boolean) {
@@ -2555,6 +2582,9 @@ object AppSettings {
     private const val KEY_GLASS_TINT = "lyra_glass_tint"
     private const val KEY_GLASS_TINT_DARKNESS = "lyra_glass_tint_darkness"
     private const val KEY_PROGRESSIVE_BLUR = "progressive_blur"
+    private const val KEY_AMBIENT_LIGHT = "lyra_ambient_light"
+    private const val KEY_SONG_ACCENT = "lyra_song_accent"
+    private const val KEY_SEASONAL_SNOW = "lyra_seasonal_snow"
     private const val KEY_LYRICS_BLUR = "lyrics_blur"
     private const val KEY_LYRICS_OFFSET_MS = "lyrics_offset_ms"
     private const val KEY_TRANSLATION_LANGUAGE = "translation_language"

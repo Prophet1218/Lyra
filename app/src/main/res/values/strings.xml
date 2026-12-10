@@ -1511,4 +1511,10 @@
     <string name="app_icon_aurora" translatable="false">Aurora</string>
     <string name="app_icon_vinyl" translatable="false">Glass Vinyl</string>
     <string name="app_icon_headphones" translatable="false">Headphones</string>
+    <string name="ambient_light" translatable="false">Ambient Light</string>
+    <string name="ambient_light_subtitle" translatable="false">Soft colour light drifting behind the pages, in the playing song\'s colour</string>
+    <string name="song_accent" translatable="false">Song Colour Accent</string>
+    <string name="song_accent_subtitle" translatable="false">The logo, the selected tab and the playing song take the song\'s colour</string>
+    <string name="seasonal_snow" translatable="false">Seasonal Snow</string>
+    <string name="seasonal_snow_subtitle" translatable="false">Snow behind the pages from 1 December to 5 January</string>
 </resources>

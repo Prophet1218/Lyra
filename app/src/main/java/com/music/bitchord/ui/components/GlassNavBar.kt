@@ -124,7 +124,10 @@ fun GlassNavBar(
     // lambda, which the tab bar sees as a changed argument and recomposes on.
     val pillShape = remember { RoundedCornerShape(percent = 50) }
     val contentColor = glassContentColor()
-    val selectedColor = contentColor
+    // Lyra: the selected tab takes the playing song's colour, as Dial's does.
+    // Read through a state inside the held tab lambdas below (see contentKey),
+    // so the song's colour easing in recolours the glyph without re-keying.
+    val selectedColorState = rememberUpdatedState(com.music.bitchord.ui.theme.LocalNowPlayingTint.current ?: contentColor)
     val unselectedColor = contentColor.copy(alpha = 0.65f)
     val haptics = rememberHaptics()
 
@@ -245,7 +248,7 @@ fun GlassNavBar(
     ) {
         tabs.forEachIndexed { index, tab ->
             val isSelected = index == selectedIndex
-            val tint = if (isSelected) selectedColor else unselectedColor
+            val tint = if (isSelected) selectedColorState.value else unselectedColor
             val onClick = {
                 if (isSelected) {
                     onActiveTabTap()
