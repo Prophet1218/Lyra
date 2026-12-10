@@ -28,6 +28,8 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.fadeIn
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeOut
@@ -3033,8 +3035,30 @@ private fun BitChordApp(
                             (this as? AppDestination.Route)?.entry?.route is AppRoute.LibraryShowAll
                         val libraryShowAllSwap = (initial.isShowAll() && target == libraryTab) ||
                             (target.isShowAll() && initial == libraryTab)
+                        // Lyra: a page pushed or popped (Settings and the other
+                        // routes, not release pages, which carry their own launch)
+                        // moves through depth, as Material's shared Z axis: going
+                        // in, the new page grows in from just behind while the
+                        // old one grows past and fades; coming back, the reverse.
+                        // Scaled and faded rather than slid, because the pages
+                        // paint no background of their own and two of them
+                        // sliding over each other would show through each other.
+                        val routeMove = (initial is AppDestination.Route || target is AppDestination.Route) &&
+                            initial !is AppDestination.Release && target !is AppDestination.Release
                         if (tabSwap || libraryShowAllSwap) {
                             EnterTransition.None togetherWith ExitTransition.None
+                        } else if (routeMove) {
+                            val inId = (target as? AppDestination.Route)?.entry?.id ?: Long.MIN_VALUE
+                            val outId = (initial as? AppDestination.Route)?.entry?.id ?: Long.MIN_VALUE
+                            val forward = inId > outId
+                            val ease = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0f, 0f, 1f)
+                            (
+                                fadeIn(tween(PAGE_IN_MS, delayMillis = PAGE_OUT_MS / 2, easing = ease)) +
+                                    scaleIn(tween(PAGE_MOVE_MS, easing = ease), initialScale = if (forward) 0.92f else 1.06f)
+                                ) togetherWith (
+                                fadeOut(tween(PAGE_OUT_MS, easing = ease)) +
+                                    scaleOut(tween(PAGE_MOVE_MS, easing = ease), targetScale = if (forward) 1.06f else 0.92f)
+                                )
                         } else {
                             fadeIn(tween(180)) togetherWith fadeOut(tween(180))
                         }
@@ -6667,3 +6691,8 @@ private suspend fun LazyListState.scrollToTopEased() {
 
 /** Safely converts a nullable Float to non-null, defaulting to 0f for null. */
 private fun Float?.orZero(): Float = this ?: 0f
+
+/** Lyra: a pushed or popped page's move through depth (see the content's transitionSpec). */
+private const val PAGE_MOVE_MS = 380
+private const val PAGE_IN_MS = 260
+private const val PAGE_OUT_MS = 140

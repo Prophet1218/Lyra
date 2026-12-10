@@ -151,6 +151,9 @@ internal class PlayerArtwork(
     private var decodedCover: DecodedAutoMixCover? = null
     private var decodedDuringMix: Long? = null
 
+    /** Lyra: the decoded picture of this cover once it has been drawn, for [OutgoingPlayerCover]. */
+    val displayedCover: DecodedAutoMixCover? get() = decodedCover
+
     fun decodedCoverBefore(generation: Long): DecodedAutoMixCover? =
         decodedCover?.takeIf { decodedDuringMix != generation }
 

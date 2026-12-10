@@ -3968,6 +3968,16 @@ fun NowPlayingScreen(
                                         }
                                     },
                             )
+                            // Lyra: as in Dial, a skip dissolves from the last cover into
+                            // the next instead of cutting to it (see [OutgoingPlayerCover]).
+                            if (gesturePair == null && heroIncomingStill == null) {
+                                OutgoingPlayerCover(
+                                    art = art,
+                                    modifier = Modifier.fillMaxSize(),
+                                    ready = { art.loaded || autoMixCover.framesFor(coverEntry, artworkGate) != null },
+                                    lastCoverHidden = { canvasRenderedState.value },
+                                )
+                            }
 
                             // Where the clip plays when it can't have the banner:
                             // inside the same clip as the still art, taking the
