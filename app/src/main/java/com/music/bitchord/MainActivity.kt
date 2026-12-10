@@ -168,6 +168,7 @@ import com.music.bitchord.ui.AddonBlockedAlert
 import com.music.bitchord.data.settings.LibrarySort
 import com.music.bitchord.data.settings.ThemeMode
 import com.music.bitchord.ui.components.AccountProfileSelector
+import com.music.bitchord.ui.components.accountCardMotion
 import com.music.bitchord.ui.components.DacVolumeHud
 import com.music.bitchord.ui.components.DacVolumeKeys
 import com.music.bitchord.ui.components.LocalPlayingBarsMotion
@@ -5884,9 +5885,16 @@ private fun BitChordApp(
             )
         }
 
-        if (showAccountSelector) {
-            BackHandler { showAccountSelector = false }
+        // Lyra: the account menu unfolds from the avatar it was opened from (top
+        // right) with a spring, over a fading scrim, and folds back into it.
+        androidx.compose.animation.AnimatedVisibility(
+            visible = showAccountSelector,
+            enter = fadeIn(tween(200)),
+            exit = fadeOut(tween(200)),
+        ) {
+            BackHandler(enabled = showAccountSelector) { showAccountSelector = false }
             AccountProfileSelector(
+                cardModifier = accountCardMotion(),
                 accounts = googleAccounts,
                 activeAccountId = activeAccountId,
                 activeProfileId = activeProfileId,

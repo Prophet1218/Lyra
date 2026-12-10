@@ -11,16 +11,14 @@ import android.content.pm.PackageManager
  * The glass icons are adaptive icons whose foreground already holds the finished
  * icon in its own shape (Apple squircle, Samsung squircle or Pixel circle), so
  * [previewRes] — that foreground — shows the variant as designed rather than
- * through the device's launcher mask. The first two keep yesterday's alias
- * names so a choice made before the update stays enabled.
+ * through the device's launcher mask. Alias names are new in 1.5.0, so the
+ * shipped default is enabled again for everyone after updating from the old icons.
  */
 enum class AppIcon(val alias: String, val iconRes: Int, val labelRes: Int, val previewRes: Int? = null) {
-    Default("LauncherDefault", R.mipmap.ic_lyra_constellation, R.string.app_icon_constellation, R.drawable.lyra_icon_constellation_preview),
-    ConstellationDuo("LauncherConstellationDuo", R.mipmap.ic_lyra_constellation_duo, R.string.app_icon_constellation_duo, R.drawable.lyra_icon_constellation_duo_preview),
-    Vega("LauncherVega", R.mipmap.ic_lyra_vega, R.string.app_icon_vega, R.drawable.lyra_icon_vega_preview),
-    Lyre("LauncherLyre", R.mipmap.ic_lyra_lyre, R.string.app_icon_lyre, R.drawable.lyra_icon_lyre_preview),
-    Wave("LauncherWave", R.mipmap.ic_lyra_wave, R.string.app_icon_wave, R.drawable.lyra_icon_wave_preview),
-    Drop("LauncherDrop", R.mipmap.ic_lyra_drop, R.string.app_icon_drop, R.drawable.lyra_icon_drop_preview);
+    Default("LauncherAuroraNote", R.mipmap.ic_lyra_aurora_note, R.string.app_icon_aurora_note, R.drawable.lyra_icon_aurora_note_preview),
+    Aurora("LauncherAurora", R.mipmap.ic_lyra_aurora, R.string.app_icon_aurora, R.drawable.lyra_icon_aurora_preview),
+    Vinyl("LauncherVinyl", R.mipmap.ic_lyra_vinyl, R.string.app_icon_vinyl, R.drawable.lyra_icon_vinyl_preview),
+    Headphones("LauncherHeadphones", R.mipmap.ic_lyra_headphones, R.string.app_icon_headphones, R.drawable.lyra_icon_headphones_preview);
 
     private fun component(context: Context) =
         ComponentName(context.packageName, "com.music.bitchord.$alias")

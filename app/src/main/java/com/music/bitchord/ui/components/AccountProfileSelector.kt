@@ -65,6 +65,8 @@ fun AccountProfileSelector(
     onOpenSettings: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Lyra: the card's own modifier, for its open/close animation. */
+    cardModifier: Modifier = Modifier,
 ) {
     var managing by remember { mutableStateOf(false) }
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
@@ -97,6 +99,7 @@ fun AccountProfileSelector(
             shape = shape,
             modifier = Modifier
                 .padding(top = 56.dp, start = 20.dp, end = 20.dp)
+                .then(cardModifier)
                 .fillMaxWidth()
                 .clip(shape)
                 .then(
@@ -177,3 +180,23 @@ fun AccountProfileSelector(
         Spacer(Modifier.width(12.dp)); Text(label)
     }
 }
+
+/**
+ * Lyra: the account card unfolds from the avatar it was opened from (top right)
+ * with a spring, and folds back into it. For [AccountProfileSelector]'s
+ * `cardModifier`, inside the AnimatedVisibility that shows it.
+ */
+@OptIn(androidx.compose.animation.ExperimentalAnimationApi::class)
+fun androidx.compose.animation.AnimatedVisibilityScope.accountCardMotion(): Modifier =
+    Modifier.animateEnterExit(
+        enter = androidx.compose.animation.scaleIn(
+            androidx.compose.animation.core.spring(dampingRatio = 0.8f, stiffness = 520f),
+            initialScale = 0.55f,
+            transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.93f, 0f),
+        ) + androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(160)),
+        exit = androidx.compose.animation.scaleOut(
+            androidx.compose.animation.core.tween(200, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+            targetScale = 0.6f,
+            transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.93f, 0f),
+        ) + androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(170)),
+    )

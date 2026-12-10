@@ -2017,6 +2017,8 @@ class PlaybackService : MediaLibraryService() {
             MediaLibraryCallback(),
         )
             .setId(SESSION_ID)
+            // Lyra: covers through the app's own image loader (see [CoilBitmapLoader]).
+            .setBitmapLoader(androidx.media3.session.CacheBitmapLoader(CoilBitmapLoader(this)))
             .setSessionActivity(sessionActivity())
             .setSessionExtras(transportSlotReservations())
             .build()

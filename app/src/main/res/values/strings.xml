@@ -1500,12 +1500,6 @@
     <string name="replay_year_summary_minutes">Minutes listened</string>
     <string name="replay_year_mute">Mute the story</string>
     <string name="replay_year_unmute">Unmute the story</string>
-    <string name="app_icon_constellation" translatable="false">Note constellation</string>
-    <string name="app_icon_constellation_duo" translatable="false">Two notes</string>
-    <string name="app_icon_vega" translatable="false">Vega</string>
-    <string name="app_icon_lyre" translatable="false">Lyre</string>
-    <string name="app_icon_wave" translatable="false">Wave</string>
-    <string name="app_icon_drop" translatable="false">Drop</string>
     <string name="glass_transparency">Transparency</string>
     <string name="glass_blur">Blur</string>
     <string name="glass_saturation">Saturation</string>
@@ -1513,4 +1507,8 @@
     <string name="glass_tint_darkness">Tint Darkness</string>
     <string name="glass_reset">Reset Glass</string>
     <string name="glass_reset_subtitle">Back to Lucent\'s own look</string>
+    <string name="app_icon_aurora_note" translatable="false">Aurora Note</string>
+    <string name="app_icon_aurora" translatable="false">Aurora</string>
+    <string name="app_icon_vinyl" translatable="false">Glass Vinyl</string>
+    <string name="app_icon_headphones" translatable="false">Headphones</string>
 </resources>
